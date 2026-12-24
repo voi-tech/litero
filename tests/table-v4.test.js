@@ -10,6 +10,8 @@ import {
   beginChallenge,
   discardIndices,
   playIndices,
+  scoreHand,
+  shuffleHand,
   startRun,
 } from '../src/v4-table.js';
 
@@ -114,5 +116,32 @@ describe('karty działań', () => {
     const next = discardIndices(drawn, [0, 1]);
     expect(next.hand).toHaveLength(11);
     expect(next.hand.slice(0, 9)).toEqual(drawn.hand.slice(2));
+  });
+
+  it('podgląd zagrania zgadza się z wynikiem przy każdym utrudnieniu i kartach', () => {
+    const base = startRun({ categories, seed: 'podglad' });
+    for (const bossModifier of BOSS_MODIFIERS) {
+      const run = {
+        ...withHand(beginChallenge(base, getCommonWords()), 'KOTOKOŻA'),
+        challenge: { ...base.challenge, kind: 'category', targetScore: 99999, bossModifier },
+        languageCardIds: ['samogloska', 'palindrom', 'aliteracja', 'hiperbola'],
+        upgrades: ['letter-value'],
+        previousWord: 'KURA',
+        doubleNext: true,
+      };
+      for (const indices of [[0, 1, 2], [0, 1, 2, 4, 3], [2, 1, 0, 6], [6], [5, 4, 0]]) {
+        const { score } = scoreHand(run, indices);
+        expect(playIndices(run, indices).run.runningScore, `${bossModifier.id} ${indices}`).toBe(score);
+      }
+    }
+  });
+
+  it('mieszanie nie zmienia liter, zaznaczenia ani kolejnych dobrań', () => {
+    const run = start();
+    const { run: mixed, indices } = shuffleHand(run, [2, 0, 5], 'x');
+    expect(mixed.hand).not.toEqual(run.hand);
+    expect([...mixed.hand].sort()).toEqual([...run.hand].sort());
+    expect(indices.map(index => mixed.hand[index])).toEqual([2, 0, 5].map(index => run.hand[index]));
+    expect([...discardIndices(mixed, indices).hand].sort()).toEqual([...discardIndices(run, [2, 0, 5]).hand].sort());
   });
 });

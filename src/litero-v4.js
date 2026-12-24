@@ -15,13 +15,13 @@ export const BOSS_MODIFIERS = [
   {
     id: 'fewer-play',
     label: 'Mniej zagrań',
-    description: 'To wyzwanie ma o jedno zagranie mniej.',
+    description: 'Jest o jedno zagranie mniej.',
     playDelta: -1,
   },
   {
     id: 'no-discards',
     label: 'Bez odrzuceń',
-    description: 'W tym wyzwaniu nie można odrzucać liter.',
+    description: 'Nie można odrzucać liter.',
     discards: 0,
   },
   {
@@ -94,12 +94,16 @@ function targetFor(run, kind) {
     ?? 1;
 }
 
+/** Utrudnienie finału bieżącej kategorii, znane od jej początku. */
+export function finalModifier(run) {
+  const { id } = run.categories[run.categoryIndex];
+  return BOSS_MODIFIERS[Math.abs(hashText(`${run.seed}:${id}`)) % BOSS_MODIFIERS.length];
+}
+
 export function buildChallenge(run, kind) {
   const category = run.categories[run.categoryIndex];
   if (kind === 'category') {
-    const bossModifier = BOSS_MODIFIERS[
-      Math.abs(hashText(`${run.seed}:${category.id}`)) % BOSS_MODIFIERS.length
-    ];
+    const bossModifier = finalModifier(run);
     return {
       kind,
       label: LABELS[kind],

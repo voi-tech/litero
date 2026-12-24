@@ -9,6 +9,7 @@ import {
   chooseUpgrade,
   closeShop,
   completeReveal,
+  finalModifier,
   skipByGuess,
   skipWithoutGuess,
 } from './litero-v4.js';
@@ -38,8 +39,11 @@ import {
   actionBlock,
   applyAction,
   beginChallenge,
+  describePlay,
   discardIndices,
   playIndices,
+  scoreHand,
+  shuffleHand,
   startRun,
   totalScore,
 } from './v4-table.js';
@@ -118,6 +122,7 @@ function bindShell() {
     event.stopImmediatePropagation();
     showNewerRun();
   }, true);
+  app.addEventListener('keydown', typeOnTable);
   $('#home-button').addEventListener('click', showStart);
   $('#dictionary-button').addEventListener('click', showDictionary);
   $('#cards-button').addEventListener('click', showCards);
@@ -145,12 +150,12 @@ function expose() {
   window.__litero = { run, profile };
 }
 
-/** Komunikat dla czytnika ekranu; `quiet`, gdy ekran i tak pokazuje to samo. */
 /** Gdy początek treści jest poza ekranem, komunikat przechodzi na dół okna. */
 function placeStatus() {
   status.classList.toggle('low', app.getBoundingClientRect().top < 0);
 }
 
+/** Komunikat dla czytnika ekranu; `quiet`, gdy ekran i tak pokazuje to samo. */
 function announce(message, { quiet = false } = {}) {
   clearTimeout(statusTimer);
   status.classList.toggle('visually-hidden', quiet);
@@ -333,6 +338,12 @@ function ownedCard(item, actionable) {
     ${actionable ? `<button class="btn sm" type="button" data-action-id="${item.id}" aria-label="Użyj karty ${escapeHTML(item.name)}">Użyj</button>` : ''}</div>`;
 }
 
+/** Znane wcześniej, bo wpływa na pomijanie wyzwań i zakupy. */
+function finalNotice() {
+  const { description } = finalModifier(run);
+  return `<p class="muted" id="final-notice">W finale tej kategorii: ${escapeHTML(description[0].toLowerCase() + description.slice(1))}</p>`;
+}
+
 function showChallenge() {
   const { challenge } = run;
   const boss = challenge.kind === 'category' ? challenge.bossModifier : null;
@@ -342,7 +353,7 @@ function showChallenge() {
     <div class="card-body stack">
       ${boss ? `<p>Finał kategorii. Jej definicję poznasz po wygranej.</p>
         <div class="callout warn"><strong>Utrudnienie: ${escapeHTML(boss.label.toLowerCase())}</strong><p>${escapeHTML(boss.description)}</p></div>`
-    : `<p class="word-info">${wordInfo(challenge)}</p><blockquote>${escapeHTML(challenge.definition)}.</blockquote>`}
+    : `<p class="word-info">${wordInfo(challenge)}</p><blockquote>${escapeHTML(challenge.definition)}.</blockquote>${finalNotice()}`}
       ${pending ? `<p class="muted">Skutek pominięcia działa teraz: ${escapeHTML(pending.toLowerCase())}.</p>` : ''}
       <button class="btn primary lg wide" id="enter" type="button">${boss ? 'Rozpocznij finał' : 'Rozpocznij wyzwanie'}</button>
     </div>
@@ -374,8 +385,7 @@ function showChallenge() {
 
 /* ── Stół ── */
 
-function lastPlayView() {
-  const play = run.lastPlay;
+function playView(play) {
   if (!play) return '<p>Zaznaczaj litery po kolei. Punktują słowa od lewej, a gdy nie ma żadnego, najlepsza litera.</p>';
   if (play.kind === 'letter') {
     return `<p>To nie jest słowo ze słownika. Punktuje litera <strong>${play.units[0].word}</strong>: <strong>${punkty(play.score)}</strong>.</p>`;
@@ -385,9 +395,20 @@ function lastPlayView() {
   return `<ul class="play-result">${rows}</ul><p>Razem <strong>${punkty(play.score)}</strong>.${play.ignored ? ` Bez punktów: ${play.ignored}.` : ''}</p>`;
 }
 
+/** Zaznaczone litery; te bez punktów są przygaszone. */
+function selectionView(play) {
+  const letters = selected.map(index => run.hand[index]);
+  const used = play.kind === 'words'
+    ? (_, index) => index < letters.length - [...play.ignored].length
+    : (_, index) => index === play.letter.index;
+  return letters.map((letter, index) => (
+    used(letter, index) ? letter : `<span class="unused">${letter}</span>`
+  )).join('');
+}
+
 function showTable({ focus = null } = {}) {
   const { challenge } = run;
-  const word = selected.map(index => run.hand[index]).join('');
+  const preview = selected.length ? scoreHand(run, selected) : null;
   layout(`<article class="card">
     <div class="card-title"><h2>${challenge.label.toLowerCase()}</h2><span>cel: ${punkty(challenge.targetScore)}</span></div>
     <div class="card-body stack scoreboard">
@@ -402,7 +423,7 @@ function showTable({ focus = null } = {}) {
     </div>
   </article>
   <section class="table" aria-label="Twoje litery">
-    <p class="selection" id="selection" aria-live="polite">${word || '<span class="muted">Zaznacz litery</span>'}</p>
+    <p class="selection" id="selection" tabindex="-1">${preview ? selectionView(preview) : '<span class="muted">Zaznacz litery</span>'}</p>
     <div class="hand">${run.hand.map((letter, index) => {
     const order = selected.indexOf(index) + 1;
     const value = LETTER_VALUES[letter];
@@ -410,22 +431,29 @@ function showTable({ focus = null } = {}) {
   }).join('')}</div>
     <div class="table-actions">
       <button class="btn lg" id="discard" type="button" ${!selected.length || run.discardsLeft <= 0 ? 'disabled' : ''}>Odrzuć</button>
-      <button class="btn primary lg" id="play" type="button" ${selected.length ? '' : 'disabled'}>Zagraj</button>
+      <button class="btn lg" id="shuffle" type="button">Mieszaj</button>
+      <button class="btn primary lg" id="play" type="button" ${preview ? '' : 'disabled'}>Zagraj${preview ? ` za ${preview.score}` : ''}</button>
     </div>
-    <div class="last-play" id="last-play">${lastPlayView()}</div>
+    <div class="last-play" id="last-play">${preview ? `<p class="muted">Podgląd zagrania</p>${playView(describePlay(preview))}` : playView(run.lastPlay)}</div>
   </section>`);
   on('[data-letter-index]', node => {
     const index = Number(node.dataset.letterIndex);
     selected = selected.includes(index) ? selected.filter(item => item !== index) : [...selected, index];
-    redrawTable(index);
+    redrawTable(tile(index));
   });
   on('#play', play);
+  on('#shuffle', () => {
+    const mixed = shuffleHand(run, selected);
+    selected = mixed.indices;
+    setRun(mixed.run);
+    redrawTable('#shuffle');
+  });
   on('#discard', () => {
     const count = selected.length;
     setRun(discardIndices(run, selected));
     selected = [];
     announce(`Wymienione: ${litery(count)}.`);
-    redrawTable(0);
+    redrawTable(tile(0));
   });
   on('[data-action-id]', node => {
     const id = node.dataset.actionId;
@@ -436,17 +464,43 @@ function showTable({ focus = null } = {}) {
     // Dobranie dokłada litery na końcu, więc zaznaczenie zostaje aktualne.
     if (exchange) selected = [];
     announce(`Użyta karta: ${ACTION_CARDS[id].name}.`);
-    redrawTable(0);
+    redrawTable(tile(0));
   });
   if (focus == null) settle();
-  else app.querySelector(`[data-letter-index="${focus}"]`)?.focus({ preventScroll: true });
+  else app.querySelector(focus)?.focus({ preventScroll: true });
 }
 
-/** Odświeża stół w miejscu: bez przewijania, z fokusem na kafelku. */
+const tile = index => `[data-letter-index="${index}"]`;
+
+/** Odświeża stół w miejscu: bez przewijania, z fokusem na podanym elemencie. */
 function redrawTable(focus) {
   const { scrollX, scrollY } = window;
   showTable({ focus });
   window.scrollTo(scrollX, scrollY);
+}
+
+/** Pisanie słowa z klawiatury. Działa, gdy fokus jest w obszarze gry. */
+function typeOnTable(event) {
+  if (run?.phase !== 'playing' || event.metaKey) return;
+  // Ctrl z Altem to AltGr, czyli polskie litery na Windowsie.
+  if (event.ctrlKey && !event.altKey) return;
+  const letter = event.key.length === 1 ? event.key.toLocaleUpperCase('pl-PL') : null;
+  let next = selected;
+  if (letter) {
+    const index = run.hand.findIndex((item, position) => item === letter && !selected.includes(position));
+    if (event.repeat || index < 0) return;
+    next = [...selected, index];
+  } else if (event.key === 'Backspace') next = selected.slice(0, -1);
+  else if (event.key === 'Escape') next = [];
+  // Enter na przycisku ma wcisnąć ten przycisk.
+  else if (event.key !== 'Enter' || event.repeat || event.target.closest('button, a')) return;
+
+  if (!letter && !selected.length) return;
+  event.preventDefault();
+  if (runChangedElsewhere()) return showNewerRun();
+  if (event.key === 'Enter') return play();
+  selected = next;
+  redrawTable('#selection');
 }
 
 function play() {
@@ -462,7 +516,7 @@ function play() {
     ? `${lastPlay.units.map(unit => unit.word).join(' i ')}: ${punkty(lastPlay.score)}.`
     : `Litera ${lastPlay.units[0].word}: ${punkty(lastPlay.score)}.`;
   announce([summary, unlockText(unlocked)].filter(Boolean).join(' '), { quiet: !unlocked.length });
-  if (run.phase === 'playing') redrawTable(0);
+  if (run.phase === 'playing') redrawTable(tile(0));
   else showRun();
 }
 
@@ -536,6 +590,7 @@ function showShop() {
     <div class="card-title"><h2>sklep</h2><span>masz ${run.ink} atramentu</span></div>
     <div class="card-body stack">
       ${offers ? `<ul class="offers">${offers}</ul>` : '<p>Wszystko kupione.</p>'}
+      ${run.shopContext === 'category' ? '' : finalNotice()}
       <p class="muted">Za każde 5 niewydanego atramentu dostaniesz 1 więcej po następnej wygranej, najwyżej 5.</p>
       <div class="actions"><button class="btn primary lg" id="next" type="button">Dalej</button>
       <button class="btn lg" id="reroll" type="button" ${run.ink < run.shop.rerollCost ? 'disabled' : ''}>Nowe oferty za ${run.shop.rerollCost}</button></div>
@@ -576,7 +631,7 @@ function showEnd(victory) {
     <article class="card"><div class="card-title"><h2>łączny wynik</h2></div><div class="card-body stack">
       <p class="score"><strong>${totalScore(run)}</strong></p>
       ${victory ? '<p>Pokonane kategorie i odkryte hasła są w Twoim Słowniku.</p>'
-    : `<p>W wyzwaniu ${escapeHTML(run.challenge.label.toLowerCase())} do celu zabrakło ${missing} ${odmien(missing, 'punktu', 'punktów', 'punktów')}.</p>${lastPlayView()}
+    : `<p>W wyzwaniu ${escapeHTML(run.challenge.label.toLowerCase())} do celu zabrakło ${missing} ${odmien(missing, 'punktu', 'punktów', 'punktów')}.</p>${playView(run.lastPlay)}
          <p class="muted">Hasła z niedokończonej kategorii nie trafiają do Słownika. Wcześniejsze kategorie są zapisane.</p>`}
       <div class="actions"><button class="btn primary lg" id="again" type="button">Zagraj jeszcze raz</button><button class="btn lg" id="see-dictionary" type="button">Słownik</button></div>
     </div></article></section>`;

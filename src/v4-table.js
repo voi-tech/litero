@@ -125,6 +125,18 @@ export function scoreHand(run, indices, lookup = getLexiconEntry) {
   });
 }
 
+/** Opis zagrania do pokazania na ekranie, przed nim i po nim. */
+export function describePlay(play) {
+  return {
+    kind: play.kind,
+    score: play.score,
+    ignored: play.kind === 'words' ? play.ignored : '',
+    units: play.units.map(({ word, rawScore, score }) => ({
+      word, score, chips: rawScore.chips, mult: rawScore.mult, rawScore: rawScore.score,
+    })),
+  };
+}
+
 /** Zwraca nowy stan i opis zagrania; zwycięstwo dolicza nagrodę. */
 export function playIndices(run, indices, lookup) {
   if (run.phase !== 'playing' || !indices.length) return null;
@@ -146,20 +158,22 @@ export function playIndices(run, indices, lookup) {
     };
   }
   next = redraw(next, run.hand.filter((_, index) => !indices.includes(index)), run.handSize);
-  next.lastPlay = {
-    kind: play.kind,
-    score: play.score,
-    ignored: play.kind === 'words' ? play.ignored : '',
-    units: play.units.map(({ word, rawScore, score }) => ({
-      word, score, chips: rawScore.chips, mult: rawScore.mult, rawScore: rawScore.score,
-    })),
-  };
+  next.lastPlay = describePlay(play);
   if (next.phase === 'word-reveal' || next.phase === 'category-reveal') {
     const lastReward = 4 + Math.max(0, next.playsLeft) + getInterest(next.ink)
       + (next.upgrades.includes('larger-reward') ? 2 : 0);
     next = { ...next, lastReward, ink: next.ink + lastReward };
   }
   return { run: next, play };
+}
+
+/** Miesza kolejność liter w ręce; zaznaczone zostają zaznaczone. */
+export function shuffleHand(run, indices, seed = String(Math.random())) {
+  const order = shuffled([...run.hand.keys()], seed);
+  return {
+    run: { ...run, hand: order.map(index => run.hand[index]) },
+    indices: indices.map(index => order.indexOf(index)),
+  };
 }
 
 export function discardIndices(run, indices) {

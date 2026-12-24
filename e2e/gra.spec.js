@@ -467,3 +467,109 @@ for (const [width, height] of [[390, 664], [390, 844], [1280, 720]]) {
     }
   });
 }
+
+test('wynik widać przed zagraniem i jest taki sam po nim', async ({ page }) => {
+  await enter(page);
+  await patchRun(page, { hand: [...'KOTŻĄĘĆŹ'], runningScore: 0 });
+  await expect(page.locator('#play')).toHaveText('Zagraj');
+  await select(page, 4);
+  await expect(page.locator('#play')).toHaveText('Zagraj za 21');
+  await expect(page.locator('#selection')).toHaveText('KOTŻ');
+  await expect(page.locator('#selection .unused')).toHaveText('Ż');
+  await expect(page.locator('#last-play')).toContainText('7 × 3 = 21');
+  await expect(page.locator('#last-play')).toContainText('Bez punktów: Ż');
+  expect(await run(page)).toMatchObject({ runningScore: 0, playsLeft: 5 });
+  await audit(page);
+  await page.locator('#play').click();
+  expect((await run(page)).runningScore).toBe(21);
+});
+
+test('utrudnienie finału jest znane od pierwszego wyzwania i w sklepie', async ({ page }) => {
+  await open(page);
+  await page.locator('#start-full').click();
+  const notice = await page.locator('#final-notice').textContent();
+  expect(notice).toMatch(/^W finale tej kategorii: .+\.$/);
+  await page.locator('#enter').click();
+  await patchRun(page, { hand: [...'KOTŻĄĘĆŹ'], runningScore: 119 });
+  await playKot(page);
+  await page.locator('#next').click();
+  await expect(page.locator('#final-notice')).toHaveText(notice);
+  await page.locator('#next').click();
+  await expect(page.locator('#final-notice')).toHaveText(notice);
+  await page.locator('#skip').click();
+  await expect(page.locator('#final-notice')).toHaveCount(0);
+  const rule = await page.locator('.callout.warn p').textContent();
+  expect(notice.toLowerCase()).toContain(rule.toLowerCase());
+});
+
+test('Mieszaj zmienia tylko kolejność i zostawia zaznaczone słowo', async ({ page }) => {
+  await enter(page);
+  await patchRun(page, { hand: [...'KOTŻĄĘĆŹ'], runningScore: 0 });
+  await select(page, 3);
+  const before = await run(page);
+  await page.locator('#shuffle').click();
+  const after = await run(page);
+  expect(after.hand).not.toEqual(before.hand);
+  expect([...after.hand].sort()).toEqual([...before.hand].sort());
+  expect({ ...after, hand: null }).toEqual({ ...before, hand: null });
+  expect((await saved(page, RUN_KEY)).hand).toEqual(after.hand);
+  await expect(page.locator('#selection')).toHaveText('KOT');
+  await expect(page.locator('#shuffle')).toBeFocused();
+  await page.locator('#play').click();
+  await expect(page.locator('#last-play')).toContainText('21 punktów');
+});
+
+test('słowo można napisać na klawiaturze', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'telefon nie ma klawiatury');
+  await enter(page);
+  await patchRun(page, { hand: [...'KOTŻĄTĆŹ'], runningScore: 0 });
+  await page.keyboard.type('kottt');
+  await expect(page.locator('#selection')).toHaveText('KOTT');
+  await page.keyboard.press('Backspace');
+  await expect(page.locator('#selection')).toHaveText('KOT');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#play')).toBeDisabled();
+  // Polska litera z Option na Macu i z AltGr na Windowsie; skrót przeglądarki nie jest literą.
+  const press = init => page.evaluate(options => document.activeElement.dispatchEvent(
+    new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...options }),
+  ), init);
+  await press({ key: 'ż', altKey: true });
+  await press({ key: 'ą', altKey: true, ctrlKey: true });
+  await press({ key: 't', ctrlKey: true });
+  await press({ key: 'k', metaKey: true });
+  await expect(page.locator('#selection')).toHaveText('ŻĄ');
+  await page.keyboard.press('Escape');
+  await page.keyboard.type('kot');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#last-play')).toContainText('21 punktów');
+  expect((await run(page)).playsLeft).toBe(4);
+  // Poza grą litery nic nie robią.
+  await page.locator('#rules-button').click();
+  await page.keyboard.type('ż');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#play')).toBeDisabled();
+});
+
+test('klawiatura w karcie ze starym stanem nie nadpisuje nowszej gry', async ({ page, context, isMobile }) => {
+  test.skip(isMobile, 'telefon nie ma klawiatury');
+  await enter(page);
+  await patchRun(page, { hand: [...'KOTŻĄĘĆŹ'], runningScore: 0 });
+  await page.keyboard.type('kot');
+  const other = await context.newPage();
+  await open(other);
+  await other.locator('#continue-run').click();
+  await playKot(other);
+  const newer = await saved(other, RUN_KEY);
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#live-region')).toContainText('w innej karcie');
+  expect(await saved(page, RUN_KEY)).toEqual(newer);
+});
+
+test('w finale na iPhonie stół też mieści się bez przewijania', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'dotyczy telefonu');
+  await enter(page);
+  await patchRun(page, { challengeIndex: 2, hand: [...'KOTŻĄĘĆŹ'] });
+  await select(page, 4);
+  const box = await page.locator('#play').boundingBox();
+  expect(box.y + box.height).toBeLessThanOrEqual(await page.evaluate(() => window.innerHeight));
+});
