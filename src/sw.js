@@ -19,11 +19,18 @@ self.addEventListener('activate', event => {
   );
 });
 
+/** Zapisana strona także wtedy, gdy serwer odpowiada błędem, np. w trakcie wydania. */
+async function page(request) {
+  const response = await fetch(request).catch(() => null);
+  if (response && response.status < 500) return response;
+  return (await caches.match('/', ANY)) ?? response ?? Response.error();
+}
+
 self.addEventListener('fetch', event => {
   const { request } = event;
   if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;
   // Strona najpierw z sieci (nowe wydanie widać od razu), reszta ma hash w nazwie.
   event.respondWith(request.mode === 'navigate'
-    ? fetch(request).catch(() => caches.match('/', ANY))
+    ? page(request)
     : caches.match(request, ANY).then(cached => cached ?? fetch(request)));
 });

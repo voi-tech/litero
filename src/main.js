@@ -16,9 +16,9 @@ import { litery, odmien, punkty } from './polish.js';
 import { localDateString } from './rng.js';
 import { TRANSFER_KEY, TRANSFER_PREFIX, importTransfer, mergeProfiles } from './transfer.js';
 import {
-  clearRunV4,
   loadProfile,
   loadRunV4,
+  runChangedElsewhere,
   saveProfile,
   saveRunV4,
 } from './v4-persistence.js';
@@ -53,6 +53,9 @@ let run = null;
 let selected = [];
 let setup = { difficulty: 'standardowy', letterSetId: 'standardowy' };
 let statusTimer = 0;
+let storageWarned = false;
+// Od razu, bo odnośnik do treści zmienia fragment, zanim wczyta się słownik.
+let incomingHash = location.hash;
 
 bindShell();
 bootstrap();
@@ -80,27 +83,41 @@ async function bootstrap() {
   }
 }
 
-/* Zapis przeniesiony ze starego adresu. */
+/** Zapis przeniesiony ze starego adresu. */
 function receiveTransfer() {
-  if (!location.hash.startsWith(TRANSFER_PREFIX)) return;
-  let seenSeed = null;
-  try { seenSeed = localStorage.getItem(TRANSFER_KEY); } catch { /* brak pamięci */ }
-  const result = importTransfer(location.hash, {
-    profile, run: loadRunV4(categories), seenSeed, categories,
+  if (!incomingHash.startsWith(TRANSFER_PREFIX)) return;
+  let seenSeeds = [];
+  try { seenSeeds = JSON.parse(localStorage.getItem(TRANSFER_KEY)) ?? []; } catch { /* brak pamięci */ }
+  // Słownik mógł się długo pobierać, a w innej karcie przybyło postępu.
+  syncProfile();
+  const result = importTransfer(incomingHash, {
+    profile, run: loadRunV4(categories), seenSeeds, categories,
   });
+  incomingHash = '';
   history.replaceState(null, '', location.pathname + location.search);
   if (!result) return announce('Nie udało się odczytać zapisu ze starego adresu.');
   profile = result.profile;
-  saveProfile(profile);
+  const profileSaved = saveProfile(profile);
+  const runSaved = !result.runTaken || saveRunV4(result.run);
+  if (!profileSaved || !runSaved) {
+    return announce('Postęp ze starego adresu jest wczytany, ale przeglądarka nie pozwala go zapisać. Zniknie po zamknięciu karty.');
+  }
   if (result.runTaken) {
-    saveRunV4(result.run);
-    try { localStorage.setItem(TRANSFER_KEY, result.run.seed); } catch { /* brak pamięci */ }
+    try { localStorage.setItem(TRANSFER_KEY, JSON.stringify([...seenSeeds, result.run.seed])); } catch { /* brak pamięci */ }
   }
   announce(`Postęp ze starego adresu został przeniesiony.${result.runSkipped
     ? ' Masz tu już podejście w toku, więc stare zostało pominięte.' : ''}`);
 }
 
 function bindShell() {
+  // Zanim zadziała przycisk gry: karta ze starym stanem nie może nadpisać nowszego.
+  app.addEventListener('click', event => {
+    if (!run || !runChangedElsewhere()) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    showStart();
+    announce('Ta gra zmieniła się w innej karcie. Możesz kontynuować od najnowszego stanu.');
+  }, true);
   $('#home-button').addEventListener('click', showStart);
   $('#dictionary-button').addEventListener('click', showDictionary);
   $('#cards-button').addEventListener('click', showCards);
@@ -139,7 +156,10 @@ function announce(message, { quiet = false } = {}) {
 
 function setRun(next) {
   run = next;
-  saveRunV4(run);
+  if (!saveRunV4(run) && !storageWarned) {
+    storageWarned = true;
+    announce('Przeglądarka nie pozwala zapisać gry. Postęp zniknie po zamknięciu karty.');
+  }
   expose();
 }
 
@@ -153,8 +173,7 @@ function updateProfile(change) {
   const next = change(profile);
   const unlocked = newUnlocks(profile, next);
   profile = next;
-  saveProfile(profile);
-  return unlocked;
+  return { unlocked, saved: saveProfile(profile) };
 }
 
 function on(selector, handler) {
@@ -420,7 +439,7 @@ function play() {
   const result = playIndices(run, selected);
   if (!result) return;
   const before = run;
-  const unlocked = updateProfile(current => recordPlay(current, before, result.play));
+  const { unlocked } = updateProfile(current => recordPlay(current, before, result.play));
   setRun(result.run);
   if (run.phase === 'category-reveal') unlocked.push(...commitCategory());
   selected = [];
@@ -463,8 +482,9 @@ function showWordReveal() {
 function commitCategory() {
   const { id } = run.categories[run.categoryIndex];
   if (run.committedCategoryIds?.includes(id)) return [];
-  const unlocked = updateProfile(current => recordCategory(current, run));
-  setRun({ ...run, committedCategoryIds: [...(run.committedCategoryIds ?? []), id] });
+  const { unlocked, saved } = updateProfile(current => recordCategory(current, run));
+  // Bez zapisanego profilu próba powtórzy się po odświeżeniu.
+  if (saved) setRun({ ...run, committedCategoryIds: [...(run.committedCategoryIds ?? []), id] });
   return unlocked;
 }
 
@@ -534,7 +554,6 @@ function showUpgrade() {
 }
 
 function showEnd(victory) {
-  clearRunV4();
   const missing = run.challenge.targetScore - run.runningScore;
   app.innerHTML = `<section class="narrow stack">
     <h1 class="page-title" tabindex="-1" data-focus>${victory ? 'podejście ukończone' : 'zabrakło punktów'}</h1>

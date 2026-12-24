@@ -316,3 +316,77 @@ test('przy szerokości 320 nic nie wystaje w żadnej kategorii', async ({ page, 
   }
   expect(wide).toEqual([]);
 });
+
+test('karta ze starym stanem nie nadpisuje nowszego podejścia', async ({ page, context }) => {
+  await enter(page);
+  await patchRun(page, { hand: [...'KOTŻĄĘĆŹ'] });
+  const other = await context.newPage();
+  await open(other);
+  await other.locator('#continue-run').click();
+  await playKot(other);
+  const newer = await saved(other, RUN_KEY);
+  await select(page, 1);
+  await expect(page.locator('#live-region')).toContainText('w innej karcie');
+  expect(await saved(page, RUN_KEY)).toEqual(newer);
+  await page.locator('#continue-run').click();
+  expect((await run(page)).playsLeft).toBe(newer.playsLeft);
+});
+
+test('przeniesienie nie cofa postępu zdobytego podczas wczytywania', async ({ page }) => {
+  let release;
+  const wait = new Promise(resolve => { release = resolve; });
+  await page.route('**/lexicon*.json', async route => { await wait; await route.continue(); });
+  await page.goto(link({ profile: { version: 1, unlockedLetterSetIds: ['duzy'] } }));
+  // Inna karta zapisuje postęp, a odnośnik „przejdź do treści” zmienia fragment adresu.
+  await page.evaluate(key => {
+    localStorage.setItem(key, JSON.stringify({ version: 1, dictionary: {}, unlockedCardIds: [], unlockedLetterSetIds: ['maly'] }));
+    location.hash = '#app-main';
+  }, PROFILE_KEY);
+  release();
+  await expect(page.locator('#live-region')).toContainText('przeniesiony');
+  const { unlockedLetterSetIds } = await saved(page, PROFILE_KEY);
+  expect(unlockedLetterSetIds).toEqual(expect.arrayContaining(['maly', 'duzy']));
+});
+
+const failOn = key => {
+  const setItem = Storage.prototype.setItem;
+  Storage.prototype.setItem = function (name, value) {
+    if (name === key) throw new DOMException('pełna', 'QuotaExceededError');
+    return setItem.call(this, name, value);
+  };
+};
+
+test('nieudany zapis przeniesionego podejścia można powtórzyć', async ({ page, context }) => {
+  await enter(page);
+  const mine = await saved(page, RUN_KEY);
+  await page.evaluate(() => localStorage.clear());
+  await page.close();
+  const full = await context.newPage();
+  await full.addInitScript(failOn, RUN_KEY);
+  await full.goto(link({ run: mine }));
+  await expect(full.locator('#live-region')).toContainText('nie pozwala');
+  expect(await full.evaluate(() => localStorage.getItem('litero_przeniesiono'))).toBeNull();
+  await full.locator('#continue-run').click();
+  expect((await run(full)).seed).toBe(mine.seed);
+});
+
+test('kategoria bez zapisanego profilu nie jest oznaczana jako zapisana', async ({ page }) => {
+  await page.addInitScript(failOn, PROFILE_KEY);
+  await enter(page);
+  await patchRun(page, { hand: [...'OKOŻĄĘĆŹ'], challengeIndex: 2, runningScore: 100000 });
+  await playKot(page);
+  await expect(page.locator('#next')).toBeVisible();
+  expect((await saved(page, RUN_KEY)).committedCategoryIds ?? []).toEqual([]);
+});
+
+test('bez localStorage Słownik nie kasuje podejścia', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'localStorage', { get() { throw new Error('zablokowane'); } });
+  });
+  await enter(page);
+  const { hand } = await run(page);
+  await page.locator('#dictionary-button').click();
+  await page.locator('#home-button').click();
+  await page.locator('#continue-run').click();
+  expect((await run(page)).hand).toEqual(hand);
+});

@@ -158,39 +158,62 @@ export function restoreRun(raw, all) {
   return run;
 }
 
+// Ostatni stan pamięci znany tej karcie: inny oznacza grę w drugiej karcie.
+let seenRun = null;
+// Podejście, którego nie dało się zapisać; żyje do zamknięcia karty.
+let unsavedRun = null;
+
+/** Zwraca false, gdy przeglądarka nie pozwoliła zapisać. */
 export function saveRunV4(run) {
+  if (!run || !ACTIVE_PHASES.has(run.phase)) return clearRunV4();
+  const raw = JSON.stringify(run);
   try {
-    if (!run || run.version !== 4 || !ACTIVE_PHASES.has(run.phase)) {
-      clearRunV4();
-      return;
-    }
-    localStorage.setItem(RUN_KEY, JSON.stringify(run));
+    localStorage.setItem(RUN_KEY, raw);
+    seenRun = raw;
+    unsavedRun = null;
+    return true;
   } catch {
-    // Gra pozostaje grywalna bez localStorage.
+    unsavedRun = raw;
+    return false;
   }
 }
 
 export function loadRunV4(categories) {
   try {
-    return restoreRun(JSON.parse(localStorage.getItem(RUN_KEY) ?? 'null'), categories);
+    if (!unsavedRun) seenRun = localStorage.getItem(RUN_KEY);
+    return restoreRun(JSON.parse(unsavedRun ?? seenRun ?? 'null'), categories);
   } catch {
     return null;
   }
 }
 
 export function clearRunV4() {
+  unsavedRun = null;
   try {
     localStorage.removeItem(RUN_KEY);
+    seenRun = null;
+    return true;
   } catch {
-    // Brak zapisu nie blokuje gry.
+    return false;
   }
 }
 
+/** Czy inna karta zmieniła podejście, odkąd ta je ostatnio czytała lub zapisała. */
+export function runChangedElsewhere() {
+  try {
+    return localStorage.getItem(RUN_KEY) !== seenRun;
+  } catch {
+    return false;
+  }
+}
+
+/** Zwraca false, gdy przeglądarka nie pozwoliła zapisać. */
 export function saveProfile(profile) {
   try {
     localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
+    return true;
   } catch {
-    // Profil jest opcjonalną metagrą.
+    return false;
   }
 }
 

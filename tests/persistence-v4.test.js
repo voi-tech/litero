@@ -6,6 +6,7 @@ import {
   clearRunV4,
   loadProfile,
   loadRunV4,
+  runChangedElsewhere,
   saveProfile,
   saveRunV4,
 } from '../src/v4-persistence.js';
@@ -173,5 +174,14 @@ describe('profil v1', () => {
     expect(loadRunV4(categories)).toMatchObject({
       hand: ['K', 'T'], letterSetId: 'standardowy', difficulty: 'standardowy',
     });
+  });
+
+  it('wykrywa podejście zmienione w innej karcie', () => {
+    saveRunV4(playing());
+    expect(runChangedElsewhere()).toBe(false);
+    store({ ...playing(), playsLeft: 2 });
+    expect(runChangedElsewhere()).toBe(true);
+    expect(loadRunV4(categories).playsLeft).toBe(2);
+    expect(runChangedElsewhere()).toBe(false);
   });
 });

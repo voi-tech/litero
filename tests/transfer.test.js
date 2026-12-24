@@ -12,8 +12,8 @@ const section = (category, words) => ({
   id: category.id, name: category.name, definition: category.definition, words,
 });
 const newRun = seed => beginChallenge(startRun({ categories, seed }), ['kot', 'dom']);
-const local = (profile = createEmptyProfile(), run = null, seenSeed = null) => ({
-  profile, run, seenSeed, categories,
+const local = (profile = createEmptyProfile(), run = null, seenSeeds = []) => ({
+  profile, run, seenSeeds, categories,
 });
 
 describe('przeniesienie zapisu ze starego adresu', () => {
@@ -63,7 +63,7 @@ describe('przeniesienie zapisu ze starego adresu', () => {
     const mine = newRun('nowy');
     expect(importTransfer(encode({ run: newRun('stary') }), local(undefined, mine)))
       .toMatchObject({ runTaken: false, runSkipped: true, run: { seed: 'nowy' } });
-    expect(importTransfer(encode({ run: newRun('stary') }), local(undefined, null, 'stary')))
+    expect(importTransfer(encode({ run: newRun('stary') }), local(undefined, null, ['stary'])))
       .toMatchObject({ runTaken: false, runSkipped: false, run: null });
   });
 
@@ -95,5 +95,10 @@ describe('przeniesienie zapisu ze starego adresu', () => {
 
   it('przenosi sam stary rekord, gdy profilu nie ma', () => {
     expect(importTransfer(encode({ profile: null, run: null, highScore: 777 }), local()).profile.highScore).toBe(777);
+  });
+
+  it('nie wskrzesza żadnego z wcześniej przeniesionych podejść', () => {
+    const again = importTransfer(encode({ run: newRun('A') }), local(undefined, null, ['A', 'B']));
+    expect(again).toMatchObject({ runTaken: false, run: null });
   });
 });

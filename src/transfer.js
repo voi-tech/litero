@@ -74,7 +74,7 @@ export function mergeProfiles(local, incoming) {
  * Łączy zapis z linku z lokalnym. Podejście w toku przechodzi tylko wtedy, gdy
  * pod nowym adresem żadnego nie ma i tego samego jeszcze nie przenoszono.
  */
-export function importTransfer(hash, { profile, run, seenSeed, categories }) {
+export function importTransfer(hash, { profile, run, seenSeeds, categories }) {
   const data = decodeTransfer(hash);
   if (!data) return null;
   let incoming = normalizeProfile(data.profile);
@@ -86,7 +86,7 @@ export function importTransfer(hash, { profile, run, seenSeed, categories }) {
   }
   const incomingRun = restoreRun(data.run, categories);
   if (!incoming && !incomingRun) return null;
-  const isNew = Boolean(incomingRun) && incomingRun.seed !== seenSeed;
+  const isNew = Boolean(incomingRun) && !seenSeeds.includes(incomingRun.seed);
   const takeRun = isNew && !run;
   return {
     profile: incoming ? mergeProfiles(profile, incoming) : profile,
