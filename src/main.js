@@ -110,6 +110,7 @@ function receiveTransfer() {
 }
 
 function bindShell() {
+  window.addEventListener('scroll', placeStatus, { passive: true });
   // Zanim zadziała przycisk gry: karta ze starym stanem nie może nadpisać nowszego.
   app.addEventListener('click', event => {
     if (!run || !runChangedElsewhere()) return;
@@ -145,11 +146,19 @@ function expose() {
 }
 
 /** Komunikat dla czytnika ekranu; `quiet`, gdy ekran i tak pokazuje to samo. */
+/** Gdy początek treści jest poza ekranem, komunikat przechodzi na dół okna. */
+function placeStatus() {
+  status.classList.toggle('low', app.getBoundingClientRect().top < 0);
+}
+
 function announce(message, { quiet = false } = {}) {
   clearTimeout(statusTimer);
   status.classList.toggle('visually-hidden', quiet);
   status.textContent = '';
-  requestAnimationFrame(() => { status.textContent = message; });
+  requestAnimationFrame(() => {
+    status.textContent = message;
+    placeStatus();
+  });
   statusTimer = setTimeout(() => { status.textContent = ''; }, 8000);
 }
 

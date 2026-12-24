@@ -425,3 +425,45 @@ test('pełna pamięć: ostrzeżenie zostaje na ekranie, a zmiana w innej karcie 
   await select(page, 1);
   await expect(page.locator('[data-letter-index="0"]')).toHaveAttribute('aria-pressed', 'true');
 });
+
+for (const [width, height] of [[390, 664], [390, 844], [1280, 720]]) {
+  test(`komunikat nie zasłania menu, liter ani przycisków (${width} x ${height})`, async ({ page, isMobile }) => {
+    test.skip(isMobile, 'rozmiar ustawia test');
+    await page.setViewportSize({ width, height });
+    await enter(page);
+    await patchRun(page, { actionCardIds: ['dobranie'] });
+    const message = page.locator('#live-region');
+    const covered = () => page.evaluate(() => {
+      const toast = document.querySelector('#live-region').getBoundingClientRect();
+      const hit = node => {
+        const box = node.getBoundingClientRect();
+        return box.left < toast.right && box.right > toast.left && box.top < toast.bottom && box.bottom > toast.top;
+      };
+      return {
+        visible: toast.width > 50 && toast.top >= 0 && toast.bottom <= window.innerHeight,
+        nodes: [...document.querySelectorAll('.site-header a, .site-header button, .tile, #discard, #play')]
+          .filter(hit).map(node => node.id || node.textContent.trim()),
+      };
+    });
+    await select(page, 2);
+    await page.locator('#discard').click();
+    await expect(message).toContainText('Wymienione');
+    expect(await covered()).toEqual({ visible: true, nodes: [] });
+
+    // Karty działań są na telefonie pod stołem, więc strona bywa przewinięta.
+    await page.locator('[data-action-id="dobranie"]').click();
+    await expect(message).toContainText('Użyta karta');
+    // Najdłuższy komunikat: odblokowanie kilku rzeczy naraz.
+    await message.evaluate(node => {
+      node.textContent = 'OKO: 21 punktów. Odblokowane: karta Palindrom, karta Lakonizm, zestaw Mały zestaw.';
+    });
+    const end = await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
+    for (let y = 0; y <= end; y += 40) {
+      await page.evaluate(async top => {
+        window.scrollTo(0, top);
+        await new Promise(done => { requestAnimationFrame(() => requestAnimationFrame(done)); });
+      }, y);
+      expect(await covered(), `przewinięcie ${y}`).toEqual({ visible: true, nodes: [] });
+    }
+  });
+}

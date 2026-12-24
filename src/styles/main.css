@@ -286,8 +286,8 @@ table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nu
 th, td { padding: var(--s1) var(--s2); border-bottom: 1px solid var(--border); text-align: left; }
 th { color: var(--strong); font-weight: var(--w-semi); }
 .toast {
-  position: fixed;
-  top: var(--s3);
+  /* Bez top: leży na początku treści, pod menu. */
+  position: absolute;
   left: 50%;
   z-index: 5;
   width: max-content;
@@ -300,6 +300,7 @@ th { color: var(--strong); font-weight: var(--w-semi); }
   transform: translateX(-50%);
   pointer-events: none;
 }
+.toast.low { position: fixed; bottom: var(--s3); }
 .toast:empty { padding: 0; border: 0; }
 
 @media (min-width: 860px) {
