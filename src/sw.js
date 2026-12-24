@@ -1,4 +1,4 @@
-// Szablon service workera: vite.config.js wstawia listę plików wydania.
+// Szablon service workera: vite.config.mjs wstawia listę plików wydania.
 const CACHE = '__CACHE__';
 const FILES = __FILES__;
 // Serwer może dodać Vary: Origin, a skrypt i styl wysyłają Origin. Bez tego
