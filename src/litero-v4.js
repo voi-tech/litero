@@ -1,10 +1,12 @@
+import { hashSeed as hashText } from './rng.js';
+
 const LABELS = {
   easy: 'Łatwe słowo',
   hard: 'Trudne słowo',
   category: 'Kategoria',
 };
 
-const DEFAULT_SKIP_EFFECTS = {
+export const DEFAULT_SKIP_EFFECTS = {
   positive: { id: 'extra-play', label: '+1 zagranie', plays: 1 },
   negative: { id: 'smaller-hand', label: 'Ręka mniejsza o 1', handSize: -1 },
 };
@@ -76,7 +78,7 @@ export const UPGRADES = [
   {
     id: 'larger-reward',
     name: 'Większa nagroda',
-    description: 'Wygrane wyzwanie daje dwa dodatkowe atramenty.',
+    description: 'Każde wygrane wyzwanie daje o 2 atramentu więcej.',
     inkDelta: 2,
   },
 ];
@@ -92,7 +94,7 @@ function targetFor(run, kind) {
     ?? 1;
 }
 
-function buildChallenge(run, kind) {
+export function buildChallenge(run, kind) {
   const category = run.categories[run.categoryIndex];
   if (kind === 'category') {
     const bossModifier = BOSS_MODIFIERS[
@@ -129,15 +131,6 @@ function buildChallenge(run, kind) {
     negativeEffect: { ...DEFAULT_SKIP_EFFECTS.negative },
     discoveredWord: null,
   };
-}
-
-function hashText(value) {
-  let hash = 2166136261;
-  for (const char of String(value)) {
-    hash ^= char.codePointAt(0);
-    hash = Math.imul(hash, 16777619);
-  }
-  return hash >>> 0;
 }
 
 export function createRun({
@@ -183,7 +176,7 @@ function currentEntry(run) {
   return wordFor(category, run.challenge.kind);
 }
 
-function nextKind(challengeIndex) {
+export function nextKind(challengeIndex) {
   return ['easy', 'hard', 'category'][challengeIndex] ?? null;
 }
 
@@ -352,6 +345,11 @@ export function skipWithoutGuess(run) {
   );
 }
 
+export function upgradeOfferFor(run) {
+  const start = hashText(`${run.seed}:upgrade:${run.categoryIndex}`) % UPGRADES.length;
+  return [0, 1, 2].map(offset => UPGRADES[(start + offset) % UPGRADES.length]);
+}
+
 export function completeReveal(run) {
   if (run.phase === 'word-reveal') {
     return {
@@ -368,13 +366,10 @@ export function completeReveal(run) {
       nextPhase: null,
     };
   }
-  const start = Math.abs(hashText(`${run.seed}:upgrade:${run.categoryIndex}`))
-    % UPGRADES.length;
-  const offer = [0, 1, 2].map(offset => UPGRADES[(start + offset) % UPGRADES.length]);
   return {
     ...run,
     phase: 'upgrade',
-    upgradeOffer: offer,
+    upgradeOffer: upgradeOfferFor(run),
     nextPhase: 'shop',
   };
 }

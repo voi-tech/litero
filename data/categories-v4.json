@@ -131,7 +131,7 @@
           "word": "NEUTRON",
           "lemma": "neutron",
           "partOfSpeech": "rzeczownik",
-          "definition": "Neutralna elektrycznie cząstka elementarna wchodząca w skład jądra atomowego"
+          "definition": "Cząstka bez ładunku elektrycznego, która razem z protonem buduje jądro atomowe"
         },
         {
           "word": "OSMOZA",
@@ -155,7 +155,7 @@
           "word": "SYNTEZA",
           "lemma": "synteza",
           "partOfSpeech": "rzeczownik",
-          "definition": "Połączenie różnych elementów w całość; w chemii — tworzenie złożonych związków z prostszych"
+          "definition": "Połączenie różnych elementów w całość; w chemii tworzenie złożonych związków z prostszych"
         }
       ]
     },
@@ -184,10 +184,10 @@
           "definition": "Symbol i miejsce sprawowania władzy monarszej"
         },
         {
-          "word": "SEJM",
-          "lemma": "sejm",
+          "word": "WIEC",
+          "lemma": "wiec",
           "partOfSpeech": "rzeczownik",
-          "definition": "Zgromadzenie przedstawicielskie sprawujące władzę ustawodawczą w Polsce"
+          "definition": "Zgromadzenie wolnych ludzi u dawnych Słowian, na którym rozstrzygano sprawy wspólnoty"
         }
       ],
       "hardWords": [
@@ -670,8 +670,8 @@
           "definition": "Ciężkozbrojny jeździec polskiej jazdy z XVII w. znany z charakterystycznych skrzydeł przy zbroi"
         },
         {
-          "word": "MAZURKA",
-          "lemma": "mazurka",
+          "word": "MAZUREK",
+          "lemma": "mazurek",
           "partOfSpeech": "rzeczownik",
           "definition": "Polska forma taneczna w metrum 3/4 wywodząca się z Mazowsza; utrwalona przez Chopina"
         },

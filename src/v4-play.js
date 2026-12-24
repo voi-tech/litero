@@ -1,6 +1,5 @@
 import { getLexiconEntry } from './lexicon.js';
 import {
-  LETTER_VALUES,
   scoreLetter,
   scoreWord,
 } from './v4-scoring.js';
@@ -9,16 +8,16 @@ function normalizeSelection(selection) {
   return [...String(selection ?? '').toLocaleUpperCase('pl-PL')];
 }
 
-function bestLetter(letters) {
+function bestLetter(letters, rules) {
   return letters.reduce((best, letter, index) => {
-    const value = LETTER_VALUES[letter] ?? 0;
+    const value = scoreLetter(letter, rules).score;
     return !best || value > best.value
       ? { letter, index, value }
       : best;
   }, null);
 }
 
-export function analyzeSelection(selection, lookup = getLexiconEntry) {
+export function analyzeSelection(selection, lookup = getLexiconEntry, rules = {}) {
   const letters = normalizeSelection(selection);
   if (!letters.length) {
     return {
@@ -64,7 +63,7 @@ export function analyzeSelection(selection, lookup = getLexiconEntry) {
   return {
     kind: 'letter',
     words: [],
-    letter: bestLetter(letters),
+    letter: bestLetter(letters, rules),
     ignored: letters.join(''),
   };
 }
@@ -73,6 +72,7 @@ export function scoreSelection(selection, context = {}, options = {}) {
   const analysis = analyzeSelection(
     selection,
     options.lookup ?? getLexiconEntry,
+    context,
   );
   const adjustScore = options.adjustScore
     ?? (({ result }) => result.score);
@@ -90,7 +90,7 @@ export function scoreSelection(selection, context = {}, options = {}) {
   }
 
   if (analysis.kind === 'letter') {
-    const rawScore = scoreLetter(analysis.letter.letter);
+    const rawScore = scoreLetter(analysis.letter.letter, context);
     const score = adjustScore({
       result: rawScore,
       word: analysis.letter.letter,

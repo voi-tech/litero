@@ -1,18 +1,30 @@
 {
-  "name": "Litero — polska gra słowna",
-  "short_name": "Litero",
-  "description": "Układaj słowa, pokonuj kategorie i buduj trwały Słownik.",
+  "name": "litero, polska gra słowna",
+  "short_name": "litero",
+  "description": "Układaj słowa z liter, zbieraj punkty i odkrywaj hasła do własnego Słownika.",
+  "lang": "pl",
+  "id": "/",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#e8e3dc",
-  "theme_color": "#e8e3dc",
+  "background_color": "#26211C",
+  "theme_color": "#26211C",
   "icons": [
     {
-      "src": "/favicon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }

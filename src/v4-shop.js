@@ -1,13 +1,9 @@
 import { ACTION_CARDS, LANGUAGE_CARDS } from './language-cards.js';
+import { hashSeed as hashText } from './rng.js';
 
-function hashText(value) {
-  let hash = 2166136261;
-  for (const char of String(value)) {
-    hash ^= char.codePointAt(0);
-    hash = Math.imul(hash, 16777619);
-  }
-  return hash >>> 0;
-}
+export const LANGUAGE_LIMIT = 5;
+export const ACTION_LIMIT = 3;
+
 
 function offerPool(profile) {
   const unlocked = new Set(profile?.unlockedCardIds ?? []);
@@ -37,12 +33,20 @@ export function createShop({ profile, seed, rerolls = 0 } = {}) {
   };
 }
 
+/** Powód, dla którego oferty nie można kupić, albo null. */
+export function purchaseBlock(state, offer) {
+  const language = state.languageCardIds ?? [];
+  if (offer.type === 'language' && language.includes(offer.item.id)) return 'Masz już tę kartę';
+  if (offer.type === 'language' && language.length >= LANGUAGE_LIMIT) return `Masz już ${LANGUAGE_LIMIT} kart językowych`;
+  if (offer.type === 'action' && (state.actionCardIds ?? []).length >= ACTION_LIMIT) return `Masz już ${ACTION_LIMIT} karty działań`;
+  if ((state.ink ?? 0) < offer.item.cost) return 'Za mało atramentu';
+  return null;
+}
+
 export function buyOffer(state, offer) {
   const cost = offer?.item?.cost ?? Infinity;
-  if ((state.ink ?? 0) < cost) return { ...state, bought: false };
+  if (!offer?.item || purchaseBlock(state, offer)) return { ...state, bought: false };
   if (offer.type === 'language') {
-    if ((state.languageCardIds ?? []).length >= 5) return { ...state, bought: false };
-    if ((state.languageCardIds ?? []).includes(offer.item.id)) return { ...state, bought: false };
     return {
       ...state,
       ink: state.ink - cost,
@@ -51,7 +55,6 @@ export function buyOffer(state, offer) {
     };
   }
   if (offer.type === 'action') {
-    if ((state.actionCardIds ?? []).length >= 3) return { ...state, bought: false };
     return {
       ...state,
       ink: state.ink - cost,

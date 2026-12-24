@@ -3,6 +3,7 @@ import {
   buyOffer,
   createShop,
   getInterest,
+  purchaseBlock,
   rerollShop,
 } from '../src/v4-shop.js';
 
@@ -47,5 +48,15 @@ describe('sklep v4', () => {
     expect(result.ink).toBe(2);
     expect(result.shop.rerolls).toBe(1);
     expect(result.shop.offers).not.toEqual(shop.offers);
+  });
+
+  it('mówi, dlaczego karty nie można kupić', () => {
+    const language = { type: 'language', item: { id: 'rzeczownik', cost: 3 } };
+    const action = { type: 'action', item: { id: 'dobranie', cost: 2 } };
+    const state = { ink: 9, languageCardIds: [], actionCardIds: [] };
+    expect(purchaseBlock(state, language)).toBeNull();
+    expect(purchaseBlock({ ...state, ink: 2 }, language)).toMatch('atramentu');
+    expect(purchaseBlock({ ...state, languageCardIds: Array(5).fill('x') }, language)).toMatch('5 kart');
+    expect(purchaseBlock({ ...state, actionCardIds: Array(3).fill('x') }, action)).toMatch('3 karty');
   });
 });

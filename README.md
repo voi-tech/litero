@@ -1,59 +1,63 @@
-# Litero
+# litero
 
-Polska gra słowna oparta na punktowych wyzwaniach, odkrywaniu definicji i
-budowaniu trwałego Słownika.
+Polska gra słowna w przeglądarce. Układasz słowa z liter, zbierasz punkty
+i odkrywasz hasła, które zostają w Twoim Słowniku. Bez konta i bez śledzenia.
+
+Gra: <https://litero.voitech.lol>. Przewodnik gracza:
+<https://voitech.lol/projekty/litero/>.
+
+## Zasady w skrócie
+
+- Zwykła gra ma 3 kategorie, a wyzwanie dzienne jedną. Kategoria to Łatwe
+  słowo, Trudne słowo i finał z utrudnieniem.
+- Przed wyzwaniem widać definicję hasła. Można je odgadnąć i pominąć wyzwanie
+  z premią albo pominąć je ze stratą. Finału nie można pominąć.
+- Zagranie może zawierać kilka słów. Gra czyta je od lewej i zawsze bierze
+  najdłuższe. Po pierwszym nierozpoznanym fragmencie reszta liter przepada.
+  Gdy nie ma żadnego słowa, punktuje najlepsza litera.
+- Za wygraną jest atrament na karty, a pokonany finał zapisuje dział Słownika.
+- Odblokowania liczą się tylko w zwykłej grze.
+
+Pełne zasady z tabelą punktów są w grze, pod przyciskiem „zasady”.
 
 ## Uruchomienie
 
 ```bash
-npm install
+npm ci
 npm run dev
-npm test
-npm run build
-npm run test:e2e
+npm test           # zasady, słownik, zapis
+npm run test:e2e   # build i przeglądarka: komputer oraz iPhone
+npm run build      # wynik w dist/
 ```
 
-## Pętla rozgrywki
+## Budowa
 
-Pełne podejście obejmuje trzy kategorie, a wyzwanie dzienne jedną. Każda
-kategoria składa się z Łatwego słowa, Trudnego słowa i obowiązkowego finału —
-Kategorii.
+- `src/v4-table.js`: przebieg podejścia (losowanie, zagranie, karty działań).
+  Losowanie zależy tylko od ziarna i numeru dobrania.
+- `src/litero-v4.js`, `v4-play.js`, `v4-scoring.js`, `v4-shop.js`: etapy,
+  analiza słów, punkty, sklep.
+- `src/v4-persistence.js`: zapis w `localStorage` (`litero_run_v4`,
+  `litero_profile_v1`). Z zapisu brane są tylko liczby i identyfikatory.
+- `src/main.js`, `src/styles/`: ekrany i wygląd. Wartości w `tokens.css`
+  pochodzą ze strony voitech.lol.
+- `src/sw.js`, `vite.config.mjs`: gra działa bez sieci po pierwszej wizycie.
 
-Przed wyzwaniem słownym gracz widzi część mowy, długość, definicję, cel i jawne
-skutki pominięcia. Może rozpocząć grę, odgadnąć słowo z definicji i pominąć je
-z premią albo pominąć bez odpowiedzi. Podczas właściwej gry nie ma zgadywania
-ani wskazówek. Zagranie może zawierać kilka kolejnych słów i dodatkowe litery:
-punktują rozpoznane słowa od lewej, a jeśli nie ma żadnego — najwyżej wyceniona
-litera. Każde niepuste zagranie zużywa jedną próbę i wszystkie wybrane kafelki.
+## Słownik
 
-Pokonanie celu odsłania słowo i definicję, a następnie otwiera sklep. Finał
-pokazuje nazwę kategorii oraz obowiązkowe utrudnienie; nie można go pominąć.
-Zwycięstwo odsłania definicję kategorii i zapisuje jej dział w Słowniku.
+`data/lexicon.json` powstaje ze słownika SGJP (Morfeusz 2) i listy częstości
+wordfreq. Zawiera formy od 2 do 8 liter, bez nazw własnych, skrótów
+i wulgaryzmów.
 
-## Metagra
+```bash
+python3 -m venv .venv && .venv/bin/pip install -r requirements-lexicon.txt
+.venv/bin/python scripts/build-lexicon.py
+```
 
-- Zestawy liter zmieniają rozkład liter, rozmiar ręki lub zasady punktacji.
-- Karty językowe premiują prawdziwe części mowy i cechy zapisu.
-- Karty działań są jednorazowe i dokładnie opisują wykonywaną czynność.
-- Ulepszenie wybrane po pierwszej i drugiej kategorii działa do końca podejścia.
-- Warunki odblokowania są widoczne na ekranach Kart językowych i Zestawów liter.
+Źródła i licencje: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
-Odblokowania są naliczane wyłącznie w zwykłych, niezseedowanych podejściach.
+## Zmiana adresu
 
-## Dane
-
-`public/data/lexicon-v4.json` jest budowany przez `npm run build:lexicon` z
-Morfeusza 2/SGJP oraz list częstości `wordfreq`. Plik przechowuje formę,
-lemat, możliwe części mowy, cechy fleksyjne i zweryfikowane cechy pisowni.
-Informacje o źródłach i licencjach są zapisane także w wygenerowanym pliku.
-Pełne noty znajdują się w [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
-
-## Interfejs i zapis
-
-Interfejs korzysta z języka Primary Simplified: ciepłych neutralnych teł,
-miękkich warstw, oszczędnych akcentów i systemowego fontu Inter. Obsługuje
-klawiaturę, widoczny fokus, `aria-live`, ciemny motyw, układ mobilny oraz
-`prefers-reduced-motion`.
-
-Aktywne podejście korzysta z zapisu `litero_run_v4`, a trwały profil z
-`litero_profile_v1`. Service worker jest rejestrowany wyłącznie w produkcji.
+Gra była pod `literogame.vercel.app`. Vercel publikuje teraz tylko katalog
+`przekierowanie/` (`vercel.json`): strona przekazuje zapis gracza na nowy adres
+we fragmencie `#zapis=`, który nie trafia na serwer. `src/transfer.js` sprawdza
+go i łączy z postępem pod nowym adresem, nigdy go nie cofając.

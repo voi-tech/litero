@@ -1,29 +1,56 @@
-let entries = new Map();
+const PARTS = { r: 'rzeczownik', c: 'czasownik', p: 'przymiotnik', i: 'inna' };
+
+let index = new Map();
+let commonWords = [];
 
 function normalize(word) {
   return String(word ?? '').trim().toLocaleLowerCase('pl-PL');
 }
 
-export function setLexiconEntries(nextEntries) {
-  entries = new Map(
-    (nextEntries ?? []).map(entry => [normalize(entry.surface), entry]),
-  );
+/** Wczytuje plik zbudowany przez scripts/build-lexicon.py. */
+export function setLexicon(payload) {
+  const nextIndex = new Map();
+  const diminutives = new Set((payload.diminutives ?? '').split(' ').filter(Boolean));
+  const add = groups => Object.entries(groups ?? {}).flatMap(([code, joined]) => {
+    const words = joined.split(' ').filter(Boolean);
+    for (const word of words) {
+      nextIndex.set(word, { part: PARTS[code] ?? null, diminutive: diminutives.has(word) });
+    }
+    return words;
+  });
+  const nextCommon = add(payload.common);
+  add(payload.rare);
+  if (!nextIndex.size) throw new Error('Słownik jest pusty');
+  index = nextIndex;
+  commonWords = nextCommon;
 }
 
-export async function loadLexicon() {
-  const response = await fetch(`${import.meta.env.BASE_URL}data/lexicon-v4.json`);
+export async function loadLexicon(url) {
+  const response = await fetch(url);
   if (!response.ok) {
     throw new Error(`Nie udało się wczytać słownika (${response.status})`);
   }
-  const payload = await response.json();
-  setLexiconEntries(payload.entries);
-  return payload;
+  setLexicon(await response.json());
+}
+
+/** Najczęstsze formy: z nich gra losuje słowo gwarantowane w ręce. */
+export function getCommonWords() {
+  return commonWords;
 }
 
 export function getLexiconEntry(word) {
-  return entries.get(normalize(word)) ?? null;
+  const surface = normalize(word);
+  const found = index.get(surface);
+  if (!found) return null;
+  return {
+    surface,
+    analyses: [{
+      partOfSpeech: found.part,
+      features: found.diminutive ? ['zdrobnienie'] : [],
+    }],
+  };
 }
 
 export function isAcceptedWord(word) {
-  return entries.has(normalize(word));
+  return index.has(normalize(word));
 }

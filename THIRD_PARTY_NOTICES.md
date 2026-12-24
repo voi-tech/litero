@@ -21,17 +21,18 @@ Pełna treść i aktualne informacje:
 `wordfreq` © Robyn Speer i współtwórcy. Kod biblioteki jest na licencji
 Apache 2.0, a dołączone do niej dane częstości na licencji Creative Commons
 Uznanie autorstwa, Na tych samych warunkach 4.0 (CC BY-SA 4.0). W Litero lista
-częstości służy wyłącznie do wybrania współczesnych form, które są następnie
-analizowane przez Morfeusza i filtrowane na etapie budowania.
+częstości służy do wybrania form i do wskazania 20 000 najczęstszych. Formy są
+następnie analizowane przez Morfeusza i filtrowane na etapie budowania
+(`scripts/build-lexicon.py`). Tak zmienione zestawienie w `data/lexicon.json`
+jest dostępne na tej samej licencji CC BY-SA 4.0.
 
 Kod i pełna licencja:
 [rspeer/wordfreq](https://github.com/rspeer/wordfreq/).
 
 ## Fonty
 
-Inter (© The Inter Project Authors) i Outfit (© The Outfit Project Authors)
-są udostępniane na licencji SIL Open Font License 1.1
-([treść licencji](https://openfontlicense.org/open-font-license-official-text/)).
+Geist (© The Geist Project Authors) jest udostępniany na licencji SIL Open Font
+License 1.1. Treść licencji: `src/assets/fonts/OFL.txt`.
 
 ## Kod Litero
 

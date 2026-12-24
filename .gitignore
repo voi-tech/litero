@@ -15,3 +15,5 @@ playwright-report/
 
 # local git worktrees
 .worktrees/
+.venv/
+.wrangler/

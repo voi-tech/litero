@@ -1,0 +1,118 @@
+import { readFileSync } from 'node:fs';
+import { beforeAll, describe, expect, it } from 'vitest';
+import categoriesData from '../data/categories-v4.json';
+import { buildGameCategories } from '../src/content.js';
+import { getCommonWords, setLexicon } from '../src/lexicon.js';
+import { BOSS_MODIFIERS } from '../src/litero-v4.js';
+import {
+  actionBlock,
+  applyAction,
+  beginChallenge,
+  discardIndices,
+  playIndices,
+  startRun,
+} from '../src/v4-table.js';
+
+const categories = buildGameCategories(categoriesData.categories);
+const start = options => beginChallenge(
+  startRun({ categories, seed: '2026-12-24', mode: 'daily', ...options }),
+  getCommonWords(),
+);
+const withHand = (run, letters) => ({ ...run, hand: [...letters] });
+
+beforeAll(() => setLexicon(JSON.parse(readFileSync('data/lexicon.json', 'utf8'))));
+
+describe('wyzwanie dzienne', () => {
+  it('po odrzuceniu i zagraniu daje wszystkim te same litery', () => {
+    const playthrough = () => {
+      let run = discardIndices(start(), [0, 1, 2]);
+      run = playIndices(run, [0]).run;
+      return run.hand;
+    };
+    expect(playthrough()).toEqual(playthrough());
+  });
+
+  it('kolejne dobrania różnią się od siebie', () => {
+    const once = discardIndices(start(), [0, 1, 2, 3, 4, 5, 6, 7]);
+    const twice = discardIndices(once, [0, 1, 2, 3, 4, 5, 6, 7]);
+    expect(twice.hand).not.toEqual(once.hand);
+  });
+
+  it('losuje inną kategorię lub hasła innego dnia', () => {
+    const days = Array.from({ length: 14 }, (_, day) => (
+      startRun({ categories, seed: `2026-12-${day + 10}`, mode: 'daily' }).categories[0].id
+    ));
+    expect(new Set(days).size).toBeGreaterThan(3);
+  });
+});
+
+describe('stół', () => {
+  it('zagranie zużywa próbę i wszystkie wybrane kafelki', () => {
+    const run = withHand(start(), 'KOTXŻĄĘĆ');
+    const { run: next, play } = playIndices(run, [0, 1, 2, 3]);
+    expect(play.score).toBe(21);
+    expect(next.playsLeft).toBe(run.playsLeft - 1);
+    expect(next.hand).toHaveLength(8);
+    expect(next.hand.slice(0, 4)).toEqual(['Ż', 'Ą', 'Ę', 'Ć']);
+    expect(next.lastPlay).toMatchObject({ score: 21, units: [{ word: 'KOT', chips: 7, mult: 3 }] });
+  });
+
+  it('nagroda liczy zagrania i oszczędności', () => {
+    const run = { ...withHand(start(), 'KOTXŻĄĘĆ'), runningScore: 119, ink: 10 };
+    const { run: next } = playIndices(run, [0, 1, 2]);
+    expect(next.phase).toBe('word-reveal');
+    expect(next.lastReward).toBe(4 + (run.playsLeft - 1) + 2);
+    expect(next.ink).toBe(10 + next.lastReward);
+  });
+
+  it('utrudnienie z połową punktów dotyczy tylko pierwszego słowa', () => {
+    const base = withHand(start(), 'KOTKOTŻĄ');
+    const boss = BOSS_MODIFIERS.find(item => item.id === 'weaker-first-play');
+    const run = {
+      ...base,
+      runningScore: 0,
+      challenge: { ...base.challenge, kind: 'category', targetScore: 999, bossModifier: boss },
+    };
+    const first = playIndices(run, [0, 1, 2]);
+    expect(first.play.score).toBe(10);
+    expect(playIndices(withHand(first.run, 'KOTŻŻŻŻŻ'), [0, 1, 2]).play.score).toBe(21);
+  });
+});
+
+describe('karty działań', () => {
+  const holding = (id, letters = 'KOTDOMYŻ') => ({ ...withHand(start(), letters), actionCardIds: [id] });
+
+  it('Dobranie daje trzy litery, które zostają po zagraniu', () => {
+    const drawn = applyAction(holding('dobranie'), 'dobranie');
+    expect(drawn.hand).toHaveLength(11);
+    expect(drawn.actionCardIds).toEqual([]);
+    const kept = drawn.hand.slice(1);
+    expect(playIndices(drawn, [0]).run.hand).toEqual(kept);
+  });
+
+  it('drugiego Podwojenia nie da się zmarnować', () => {
+    const run = { ...holding('podwojenie'), doubleNext: true };
+    expect(actionBlock(run, 'podwojenie')).toBeTruthy();
+    expect(applyAction(run, 'podwojenie')).toBe(run);
+  });
+
+  it('Wymiana wymaga zaznaczenia i zmienia najwyżej trzy litery', () => {
+    const run = holding('wymiana');
+    expect(applyAction(run, 'wymiana')).toBe(run);
+    const next = applyAction(run, 'wymiana', [0, 1, 2, 3]);
+    expect(next.hand.slice(0, 5)).toEqual(['D', 'O', 'M', 'Y', 'Ż']);
+    expect(next.hand).toHaveLength(8);
+  });
+
+  it('nie zużywa kart poza stołem', () => {
+    const run = { ...holding('dodatkowe-zagranie'), phase: 'shop' };
+    expect(applyAction(run, 'dodatkowe-zagranie')).toBe(run);
+  });
+
+  it('po Dobraniu odrzucenie wymienia litery, zamiast zmniejszać rękę', () => {
+    const drawn = applyAction(holding('dobranie'), 'dobranie');
+    const next = discardIndices(drawn, [0, 1]);
+    expect(next.hand).toHaveLength(11);
+    expect(next.hand.slice(0, 9)).toEqual(drawn.hand.slice(2));
+  });
+});

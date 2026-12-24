@@ -1,7 +1,7 @@
 {
   "name": "litero",
-  "version": "4.0.0",
-  "description": "Edukacyjna polska gra słowna o odkrywaniu znaczeń",
+  "version": "26.12.1",
+  "description": "Polska gra słowna w przeglądarce",
   "private": true,
   "license": "MIT",
   "scripts": {
@@ -9,7 +9,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "vitest run tests",
-    "test:e2e": "playwright test",
+    "test:e2e": "vite build && playwright test",
     "test:watch": "vitest",
     "build:lexicon": "python3 scripts/build-lexicon.py"
   },

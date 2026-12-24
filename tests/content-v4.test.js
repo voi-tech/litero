@@ -54,4 +54,20 @@ describe('treści kategorii v4', () => {
   it('każde słowo ma definicję pozwalającą odróżnić je od innych słów kategorii', () => {
     expect(JSON.stringify(categoriesData)).not.toContain('Termin związany z kategorią');
   });
+
+  it('żadne hasło nie powtarza się między kategoriami', () => {
+    const words = categoriesData.categories
+      .flatMap(category => [...category.easyWords, ...category.hardWords])
+      .map(entry => entry.word);
+    expect(words.filter((word, index) => words.indexOf(word) !== index)).toEqual([]);
+  });
+
+  it('definicja nie zdradza hasła', () => {
+    for (const category of categoriesData.categories) {
+      for (const entry of [...category.easyWords, ...category.hardWords]) {
+        const stem = entry.word.slice(0, Math.max(4, entry.word.length - 2)).toLocaleLowerCase('pl-PL');
+        expect(entry.definition.toLocaleLowerCase('pl-PL'), entry.word).not.toContain(stem);
+      }
+    }
+  });
 });

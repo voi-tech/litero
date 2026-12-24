@@ -16,7 +16,7 @@ const LENGTH_TIERS = [
   { length: 7, chipsMultiplier: 4.5, multBonus: 12 },
   { length: 8, chipsMultiplier: 6, multBonus: 18 },
 ];
-const VOWELS = new Set(['A', 'Ą', 'E', 'Ę', 'I', 'O', 'Ó', 'U', 'Y']);
+export const VOWELS = new Set(['A', 'Ą', 'E', 'Ę', 'I', 'O', 'Ó', 'U', 'Y']);
 const DIGRAPHS = ['CH', 'CZ', 'DZ', 'DŹ', 'DŻ', 'RZ', 'SZ'];
 const WORD_PATTERN = /^[A-ZĄĆĘŁŃÓŚŹŻ]+$/u;
 
@@ -48,11 +48,12 @@ function getLengthTier(length) {
     ?? LENGTH_TIERS[0];
 }
 
-export function scoreLetter(letter) {
+export function scoreLetter(letter, { vowelsGiveNoChips = false } = {}) {
   const normalized = String(letter ?? '').toLocaleUpperCase('pl-PL');
-  const chips = LETTER_VALUES[normalized] ?? 0;
+  const muted = vowelsGiveNoChips && VOWELS.has(normalized);
+  const chips = muted ? 0 : LETTER_VALUES[normalized] ?? 0;
   return {
-    valid: chips > 0,
+    valid: normalized in LETTER_VALUES,
     chips,
     mult: 1,
     score: chips,
@@ -95,6 +96,7 @@ export function scoreWord(entry, context = {}) {
       value *= 2;
       appliedCards.push('inicjal');
     }
+    if (context.vowelsGiveNoChips && VOWELS.has(letter)) value = 0;
     chips += value;
   }
 

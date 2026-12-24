@@ -1,53 +1,98 @@
 <!doctype html>
-<html lang="pl" data-theme="auto">
+<html lang="pl">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Litero — polska gra słowna o odkrywaniu słów, definicji i kategorii.">
-  <meta name="theme-color" content="#e8e3dc">
-  <meta property="og:title" content="Litero — polska gra słowna">
-  <meta property="og:description" content="Układaj słowa, rozwijaj wynik i buduj własny Słownik.">
+  <title>litero, polska gra słowna</title>
+  <meta name="description" content="Polska gra słowna w przeglądarce: układaj słowa z liter, zbieraj punkty i odkrywaj hasła do własnego Słownika. Bez konta i bez śledzenia.">
+  <meta name="theme-color" content="#26211C">
+  <meta name="color-scheme" content="dark">
+  <link rel="canonical" href="https://litero.voitech.lol/">
+  <meta property="og:site_name" content="voitech">
+  <meta property="og:locale" content="pl_PL">
   <meta property="og:type" content="website">
-  <meta property="og:image" content="/favicon.svg">
-  <title>Litero — polska gra słowna</title>
+  <meta property="og:title" content="litero, polska gra słowna">
+  <meta property="og:description" content="Układaj słowa z liter, zbieraj punkty i odkrywaj hasła do własnego Słownika.">
+  <meta property="og:url" content="https://litero.voitech.lol/">
+  <meta property="og:image" content="https://litero.voitech.lol/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icon-180.png">
   <link rel="manifest" href="/manifest.webmanifest">
-  <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-  <a class="skip-link" href="#app-main">Przejdź do treści</a>
-  <header class="masthead">
-    <button class="brand" id="home-button" type="button" aria-label="Litero — ekran główny">
-      <span class="brand-mark" aria-hidden="true">L</span>
-      <span><strong>Litero</strong><small>gra słowna</small></span>
+  <a class="skip-link btn primary" href="#app-main">Przejdź do treści</a>
+  <header class="site-header wrap">
+    <button class="brand" id="home-button" type="button" aria-label="litero, ekran główny">
+      <img src="/favicon.svg" alt="" width="36" height="36"><span>litero</span>
     </button>
-    <nav aria-label="Główna nawigacja">
-      <button id="dictionary-button" type="button">Słownik</button>
-      <button id="cards-button" type="button">Karty językowe</button>
-      <button id="sets-button" type="button">Zestawy liter</button>
+    <nav aria-label="Główna">
+      <ul class="nav-rail">
+        <li><button class="nav-tab" id="dictionary-button" type="button">słownik</button></li>
+        <li><button class="nav-tab" id="cards-button" type="button">karty</button></li>
+        <li><button class="nav-tab" id="sets-button" type="button">zestawy</button></li>
+        <li><button class="nav-tab" id="rules-button" type="button" aria-haspopup="dialog">zasady</button></li>
+      </ul>
     </nav>
-    <div class="masthead-actions">
-      <button class="icon-button" id="rules-button" type="button" aria-label="Otwórz zasady">?</button>
-      <button class="icon-button" id="theme-button" type="button" aria-label="Zmień motyw">◐</button>
-    </div>
   </header>
 
-  <main id="app-main" tabindex="-1"></main>
-  <div class="live-region" id="live-region" aria-live="polite" aria-atomic="true"></div>
+  <main id="app-main" class="wrap" tabindex="-1">
+    <noscript><p>Gra potrzebuje włączonego JavaScriptu.</p></noscript>
+  </main>
+  <div class="toast" id="live-region" role="status" aria-live="polite" aria-atomic="true"></div>
 
-  <dialog id="rules-dialog" aria-labelledby="rules-title">
+  <footer class="site-footer wrap">
+    <ul>
+      <li><a href="https://voitech.lol/">voitech.lol</a></li>
+      <li><a href="https://voitech.lol/projekty/litero/">przewodnik</a></li>
+      <li><a href="https://github.com/voi-tech/litero">kod i zgłoszenia</a></li>
+      <li><a href="https://github.com/voi-tech/litero/blob/main/THIRD_PARTY_NOTICES.md">źródła słownika</a></li>
+    </ul>
+    <p>Bez konta i bez śledzenia. Postęp zapisuje się tylko w tej przeglądarce. Wydanie %APP_VERSION%.</p>
+  </footer>
+
+  <dialog id="rules-dialog" class="card" aria-labelledby="rules-title">
     <form method="dialog">
-      <button class="dialog-close" value="close" aria-label="Zamknij">×</button>
-      <p class="overline">Zasady</p>
-      <h2 id="rules-title">Jak działa podejście?</h2>
-      <ol>
-        <li>Każda kategoria obejmuje Łatwe słowo, Trudne słowo i obowiązkowy finał — Kategorię.</li>
-        <li>Przed wyzwaniem możesz odgadnąć słowo z definicji i je pominąć albo pominąć bez odpowiedzi. Jawny skutek zadziała przy następnym rozegranym wyzwaniu.</li>
-        <li>Po rozpoczęciu zaznacz co najmniej jedną literę. Punktują kolejne słowa od lewej, a bez słowa — najlepsza litera. Każde zagranie zużywa wszystkie wybrane kafelki.</li>
-        <li>Osiągnij cel punktowy, aby odkryć właściwe słowo. Kategorii nie można pominąć.</li>
-        <li>Sklep otwiera się tylko po wyzwaniu wygranym punktami. Pokonana Kategoria zapisuje cały dział w trwałym Słowniku.</li>
-      </ol>
-      <button class="button primary" value="close">Rozumiem</button>
+      <div class="card-title"><h2 id="rules-title">zasady</h2><button class="btn sm" value="close">Zamknij</button></div>
+      <div class="card-body stack">
+        <h3>Podejście</h3>
+        <ol>
+          <li>Każda kategoria to Łatwe słowo, Trudne słowo i finał, czyli Kategoria.</li>
+          <li>Łatwe i Trudne słowo możesz pominąć. Dobrze odgadnięte hasło daje dodatkowe zagranie w następnym wyzwaniu, a zła odpowiedź lub jej brak zabiera jedną literę z ręki. Finału nie można pominąć i zawsze ma utrudnienie.</li>
+          <li>Cel punktowy trzeba zdobyć w 5 zagraniach. Do 3 razy możesz odrzucić zaznaczone litery i dobrać nowe.</li>
+          <li>Po wygranej dostajesz 4 atramentu, po 1 za każde niewykorzystane zagranie i po 1 za każde 5 zaoszczędzonego atramentu (najwyżej 5).</li>
+          <li>Pokonany finał zapisuje dział w Słowniku na stałe.</li>
+        </ol>
+        <h3>Punkty</h3>
+        <p>Gra szuka słów od lewej i zawsze bierze najdłuższe. Możesz zagrać kilka słów naraz. Po pierwszym nierozpoznanym fragmencie reszta liter przepada. Gdy nie ma żadnego słowa, punktuje najlepsza litera.</p>
+        <p>Wartości liter są na kafelkach. Suma wartości razy długość, razy mnożnik daje wynik słowa. Przykład: KOT to 2 + 1 + 2 = 5, razy 1,5 (po zaokrągleniu w dół 7), razy 3, czyli 21 punktów.</p>
+        <table>
+          <thead><tr><th scope="col">Liter</th><th scope="col">Suma razy</th><th scope="col">Mnożnik</th></tr></thead>
+          <tbody>
+            <tr><td>2</td><td>1</td><td>1</td></tr>
+            <tr><td>3</td><td>1,5</td><td>3</td></tr>
+            <tr><td>4</td><td>2</td><td>4</td></tr>
+            <tr><td>5</td><td>2,5</td><td>6</td></tr>
+            <tr><td>6</td><td>3,5</td><td>9</td></tr>
+            <tr><td>7</td><td>4,5</td><td>13</td></tr>
+            <tr><td>8</td><td>6</td><td>19</td></tr>
+          </tbody>
+        </table>
+        <h3>Słowa</h3>
+        <p>Liczą się formy od 2 do 8 liter ze słownika SGJP, także odmienione. Nie liczą się nazwy własne, skróty i wulgaryzmy.</p>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="confirm-dialog" class="card" aria-labelledby="confirm-title">
+    <form method="dialog">
+      <div class="card-title"><h2 id="confirm-title">zacząć od nowa?</h2></div>
+      <div class="card-body stack">
+        <p>Masz niedokończone podejście. Nowe je zastąpi. Słownik i odblokowania zostaną.</p>
+        <div class="actions"><button class="btn primary" value="">Wróć</button><button class="btn danger" value="replace">Zacznij nowe</button></div>
+      </div>
     </form>
   </dialog>
 
