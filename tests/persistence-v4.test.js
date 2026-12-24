@@ -184,4 +184,9 @@ describe('profil v1', () => {
     expect(loadRunV4(categories).playsLeft).toBe(2);
     expect(runChangedElsewhere()).toBe(false);
   });
+
+  it('odrzuca zapis z liczbą zagrań podaną jako tekst', () => {
+    store({ ...playing(), playsLeft: '3' });
+    expect(loadRunV4(categories)).toBeNull();
+  });
 });

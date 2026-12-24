@@ -377,6 +377,8 @@ test('kategoria bez zapisanego profilu nie jest oznaczana jako zapisana', async 
   await playKot(page);
   await expect(page.locator('#next')).toBeVisible();
   expect((await saved(page, RUN_KEY)).committedCategoryIds ?? []).toEqual([]);
+  await expect(page.locator('#app-main')).not.toContainText('Dział jest już');
+  await expect(page.locator('#app-main')).toContainText('nie zapisała działu');
 });
 
 test('bez localStorage Słownik nie kasuje podejścia', async ({ page }) => {
@@ -389,4 +391,37 @@ test('bez localStorage Słownik nie kasuje podejścia', async ({ page }) => {
   await page.locator('#home-button').click();
   await page.locator('#continue-run').click();
   expect((await run(page)).hand).toEqual(hand);
+});
+
+test('potwierdzenie nowej gry nie kasuje podejścia zaczętego później w innej karcie', async ({ page, context }) => {
+  await enter(page);
+  await open(page);
+  await page.locator('#start-full').click();
+  await expect(page.locator('#confirm-dialog')).toBeVisible();
+  const other = await context.newPage();
+  await open(other);
+  await other.locator('#start-full').click();
+  await other.locator('#confirm-dialog button[value="replace"]').click();
+  await other.locator('#enter').click();
+  const newer = await saved(other, RUN_KEY);
+  await page.locator('#confirm-dialog button[value="replace"]').click();
+  await expect(page.locator('#live-region')).toContainText('w innej karcie');
+  expect((await saved(page, RUN_KEY)).seed).toBe(newer.seed);
+});
+
+test('pełna pamięć: ostrzeżenie zostaje na ekranie, a zmiana w innej karcie nie blokuje gry', async ({ page, context }) => {
+  await enter(page);
+  await patchRun(page, { hand: [...'KOTŻĄĘĆŹ'], runningScore: 0 });
+  await expect(page.locator('#storage-note')).toBeHidden();
+  await page.evaluate(failOn, RUN_KEY);
+  await playKot(page);
+  await expect(page.locator('#storage-note')).toBeVisible();
+  const other = await context.newPage();
+  await open(other);
+  await other.locator('#continue-run').click();
+  await playKot(other);
+  await select(page, 1);
+  await page.locator('#continue-run').click();
+  await select(page, 1);
+  await expect(page.locator('[data-letter-index="0"]')).toHaveAttribute('aria-pressed', 'true');
 });

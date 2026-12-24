@@ -97,7 +97,7 @@ export function restoreRun(raw, all) {
     targets[name] = values;
   }
   const hand = known(raw.hand, LETTER_VALUES, 24);
-  if (raw.phase === 'playing' && (!hand.length || !(raw.playsLeft > 0))) return null;
+  if (raw.phase === 'playing' && (!hand.length || !int(raw.playsLeft, 50))) return null;
 
   const discoveries = list(raw.discoveries).map(item => {
     const category = categories.find(entry => entry.id === item?.categoryId);
@@ -196,6 +196,11 @@ export function clearRunV4() {
   } catch {
     return false;
   }
+}
+
+/** Porzuca niezapisany stan, gdy nowsze podejście jest w innej karcie. */
+export function forgetUnsavedRun() {
+  unsavedRun = null;
 }
 
 /** Czy inna karta zmieniła podejście, odkąd ta je ostatnio czytała lub zapisała. */

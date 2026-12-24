@@ -16,6 +16,7 @@ import { litery, odmien, punkty } from './polish.js';
 import { localDateString } from './rng.js';
 import { TRANSFER_KEY, TRANSFER_PREFIX, importTransfer, mergeProfiles } from './transfer.js';
 import {
+  forgetUnsavedRun,
   loadProfile,
   loadRunV4,
   runChangedElsewhere,
@@ -53,7 +54,6 @@ let run = null;
 let selected = [];
 let setup = { difficulty: 'standardowy', letterSetId: 'standardowy' };
 let statusTimer = 0;
-let storageWarned = false;
 // Od razu, bo odnośnik do treści zmienia fragment, zanim wczyta się słownik.
 let incomingHash = location.hash;
 
@@ -115,8 +115,7 @@ function bindShell() {
     if (!run || !runChangedElsewhere()) return;
     event.preventDefault();
     event.stopImmediatePropagation();
-    showStart();
-    announce('Ta gra zmieniła się w innej karcie. Możesz kontynuować od najnowszego stanu.');
+    showNewerRun();
   }, true);
   $('#home-button').addEventListener('click', showStart);
   $('#dictionary-button').addEventListener('click', showDictionary);
@@ -156,10 +155,7 @@ function announce(message, { quiet = false } = {}) {
 
 function setRun(next) {
   run = next;
-  if (!saveRunV4(run) && !storageWarned) {
-    storageWarned = true;
-    announce('Przeglądarka nie pozwala zapisać gry. Postęp zniknie po zamknięciu karty.');
-  }
+  $('#storage-note').hidden = saveRunV4(run);
   expose();
 }
 
@@ -238,12 +234,21 @@ function showStart() {
   settle();
 }
 
+function showNewerRun() {
+  forgetUnsavedRun();
+  showStart();
+  announce('Ta gra zmieniła się w innej karcie. Możesz kontynuować od najnowszego stanu.');
+}
+
 /** Nowe podejście zastępuje zapisane, więc najpierw pytamy. */
 function begin(mode) {
   if (!loadRunV4(categories)) return startNew(mode);
   const dialog = $('#confirm-dialog');
   dialog.addEventListener('close', () => {
-    if (dialog.returnValue === 'replace') startNew(mode);
+    if (dialog.returnValue !== 'replace') return;
+    // Zgoda dotyczyła podejścia sprzed otwarcia okna.
+    if (runChangedElsewhere()) showNewerRun();
+    else startNew(mode);
   }, { once: true });
   dialog.returnValue = '';
   dialog.showModal();
@@ -493,13 +498,15 @@ function showCategoryReveal() {
   // Zwykle zrobione już przy zagraniu; tu dla zapisu przerwanego w tym miejscu.
   const unlocked = commitCategory();
   if (unlocked.length) announce(unlockText(unlocked));
+  const saved = run.committedCategoryIds?.includes(category.id);
   const words = run.discoveries.filter(item => item.categoryId === category.id);
   layout(`<article class="card">
     <div class="card-title"><h2>kategoria pokonana</h2><span>${punkty(run.runningScore)}</span></div>
     <div class="card-body stack">
       <blockquote>${escapeHTML(category.definition)}</blockquote>
       <ul class="words">${discovery(words[0])}${discovery(words[1])}</ul>
-      <p>Nagroda: <strong>${run.lastReward} atramentu</strong>. Dział jest już w Twoim Słowniku.</p>
+      <p>Nagroda: <strong>${run.lastReward} atramentu</strong>.${saved ? ' Dział jest już w Twoim Słowniku.' : ''}</p>
+      ${saved ? '' : '<p class="warn-text">Przeglądarka nie zapisała działu w Słowniku. Zanim przejdziesz dalej, zwolnij miejsce i odśwież stronę.</p>'}
       <button class="btn primary lg wide" id="next" type="button">${run.categoryIndex === run.categories.length - 1 ? 'Zakończ podejście' : 'Wybierz ulepszenie'}</button>
     </div></article>`);
   on('#next', () => go(completeReveal(run)));
