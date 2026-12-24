@@ -8,6 +8,7 @@ import {
   actionBlock,
   applyAction,
   beginChallenge,
+  describePlay,
   discardIndices,
   playIndices,
   scoreHand,
@@ -38,6 +39,12 @@ describe('wyzwanie dzienne', () => {
     const once = discardIndices(start(), [0, 1, 2, 3, 4, 5, 6, 7]);
     const twice = discardIndices(once, [0, 1, 2, 3, 4, 5, 6, 7]);
     expect(twice.hand).not.toEqual(once.hand);
+  });
+
+  it('ma te same warunki niezależnie od ustawień gracza', () => {
+    const day = { categories, seed: '2026-12-24', mode: 'daily' };
+    expect(startRun({ ...day, difficulty: 'spokojny', letterSetId: 'duzy' })).toEqual(startRun(day));
+    expect(startRun(day)).toMatchObject({ difficulty: 'standardowy', letterSetId: 'standardowy' });
   });
 
   it('losuje inną kategorię lub hasła innego dnia', () => {
@@ -143,5 +150,17 @@ describe('karty działań', () => {
     expect([...mixed.hand].sort()).toEqual([...run.hand].sort());
     expect(indices.map(index => mixed.hand[index])).toEqual([2, 0, 5].map(index => run.hand[index]));
     expect([...discardIndices(mixed, indices).hand].sort()).toEqual([...discardIndices(run, [2, 0, 5]).hand].sort());
+  });
+
+  it('poziom Spokojny ma cele o 40% niższe niż Standardowy', () => {
+    const targets = difficulty => startRun({ categories, seed: 'x', difficulty }).targets;
+    expect(targets('spokojny')).toEqual({ easy: [72, 120, 168], hard: [144, 240, 336], category: [252, 414, 576] });
+    expect(targets('standardowy').easy).toEqual([120, 200, 280]);
+  });
+
+  it('Lakonizm podnosi mnożnik krótkich słów, a sumy liter nie', () => {
+    const run = { ...withHand(start({ mode: 'normal' }), 'KOTŻĄĘĆŹ'), languageCardIds: ['lakonizm'] };
+    // KOT: suma 5 razy 1,5 jak za 3 litery, mnożnik 6 jak za 5 liter.
+    expect(describePlay(scoreHand(run, [0, 1, 2])).units[0]).toMatchObject({ chips: 7, mult: 6, score: 42 });
   });
 });

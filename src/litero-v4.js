@@ -6,6 +6,9 @@ const LABELS = {
   category: 'Kategoria',
 };
 
+/** Atrament za odgadnięte hasło. */
+export const GUESS_INK = 3;
+
 export const DEFAULT_SKIP_EFFECTS = {
   positive: { id: 'extra-play', label: '+1 zagranie', plays: 1 },
   negative: { id: 'smaller-hand', label: 'Ręka mniejsza o 1', handSize: -1 },
@@ -321,6 +324,7 @@ export function skipByGuess(run, attempt) {
   const withDiscovery = correct
     ? {
         ...run,
+        ink: run.ink + GUESS_INK,
         discoveries: [
           ...run.discoveries,
           { ...entry, categoryId: run.challenge.categoryId },

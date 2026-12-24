@@ -94,7 +94,7 @@ export const LANGUAGE_CARDS = {
     id: 'lakonizm',
     name: 'Lakonizm',
     category: 'stylistyka',
-    description: 'Słowa mające najwyżej cztery litery liczą się jak słowa o dwie litery dłuższe.',
+    description: 'Słowa mające najwyżej cztery litery mają mnożnik słów o dwie litery dłuższych.',
     defaultUnlocked: false,
     unlockDescription: 'Pokonaj kategorię, używając wyłącznie słów do czterech liter.',
     cost: 5,

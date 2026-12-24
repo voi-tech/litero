@@ -8,7 +8,7 @@ import { scoreSelection } from './v4-play.js';
 import { getInterest } from './v4-shop.js';
 
 export const DIFFICULTIES = {
-  spokojny: { name: 'Spokojny', multiplier: 0.85 },
+  spokojny: { name: 'Spokojny', multiplier: 0.6 },
   standardowy: { name: 'Standardowy', multiplier: 1 },
   wymagajacy: { name: 'Wymagający', multiplier: 1.15 },
 };
@@ -48,8 +48,11 @@ function pickWords(category, seed, index) {
   };
 }
 
-export function startRun({ categories, seed, mode = 'normal', difficulty = 'standardowy', letterSetId = 'standardowy' }) {
-  const count = mode === 'daily' ? 1 : 3;
+/** Wyzwanie dzienne pomija ustawienia gracza, żeby wszyscy mieli te same warunki. */
+export function startRun({ categories, seed, mode = 'normal', ...setup }) {
+  const daily = mode === 'daily';
+  const { difficulty = 'standardowy', letterSetId = 'standardowy' } = daily ? {} : setup;
+  const count = daily ? 1 : 3;
   const { multiplier } = DIFFICULTIES[difficulty];
   const targets = Object.fromEntries(Object.entries(BASE_TARGETS).map(
     ([kind, values]) => [kind, values.slice(0, count).map(value => Math.round(value * multiplier))],

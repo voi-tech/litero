@@ -10,6 +10,7 @@ import {
   closeShop,
   completeReveal,
   finalModifier,
+  GUESS_INK,
   skipByGuess,
   skipWithoutGuess,
 } from './litero-v4.js';
@@ -231,7 +232,7 @@ function showStart() {
       <div class="card-body fields">
         <label>Poziom trudności<select id="difficulty">${Object.entries(DIFFICULTIES).map(([id, item]) => option(id, item.name, setup.difficulty)).join('')}</select></label>
         <label>Zestaw liter<select id="letter-set">${sets.map(item => option(item.id, item.name, setup.letterSetId)).join('')}</select></label>
-        <p class="muted">Nowa gra ma 3 kategorie po 3 wyzwania, a wyzwanie dzienne jedną kategorię, codziennie inną.</p>
+        <p class="muted">Nowa gra ma 3 kategorie po 3 wyzwania, a wyzwanie dzienne jedną, wylosowaną na dany dzień. Dzienne pomija te ustawienia: wszyscy grają na poziomie Standardowym, z zestawem Standardowym i kartami dostępnymi od początku.</p>
       </div>
     </section>
   </section>`;
@@ -361,9 +362,9 @@ function showChallenge() {
   ${challenge.canSkip ? `<article class="card">
     <div class="card-title"><h2>albo pomiń</h2></div>
     <div class="card-body stack">
-      <form id="guess-form"><label for="guess">Znasz hasło? Dobra odpowiedź daje w następnym wyzwaniu: ${challenge.positiveEffect.label.toLowerCase()}.</label>
+      <form id="guess-form"><label for="guess">Znasz hasło? Dobra odpowiedź daje ${GUESS_INK} atramentu, a w następnym wyzwaniu: ${challenge.positiveEffect.label.toLowerCase()}.</label>
         <div class="inline"><input id="guess" autocomplete="off" autocapitalize="characters" spellcheck="false" required><button class="btn">Sprawdź</button></div></form>
-      <p class="muted">Zła odpowiedź albo pominięcie bez odpowiedzi: ${challenge.negativeEffect.label.toLowerCase()}. Za pominięte wyzwanie nie ma atramentu ani sklepu.</p>
+      <p class="muted">Zła odpowiedź albo pominięcie bez odpowiedzi: ${challenge.negativeEffect.label.toLowerCase()}. Po pominięciu nie ma nagrody za wygraną ani sklepu.</p>
       <div><button class="btn sm" id="skip" type="button">Pomiń bez odpowiedzi</button></div>
     </div>
   </article>` : ''}`);
@@ -377,7 +378,7 @@ function showChallenge() {
     const next = skipByGuess(run, $('#guess').value);
     const correct = next.discoveries.length > run.discoveries.length;
     const effect = correct ? challenge.positiveEffect : challenge.negativeEffect;
-    announce(`${correct ? 'Dobrze, hasło odkryte.' : 'To nie to hasło.'} W następnym wyzwaniu: ${effect.label.toLowerCase()}.`);
+    announce(`${correct ? `Dobrze, hasło odkryte. Dostajesz ${GUESS_INK} atramentu.` : 'To nie to hasło.'} W następnym wyzwaniu: ${effect.label.toLowerCase()}.`);
     go(next);
   });
   settle();
@@ -578,7 +579,7 @@ function showCategoryReveal() {
 
 function showShop() {
   const seed = `${run.seed}:shop:${run.categoryIndex}:${run.challengeIndex}`;
-  if (!run.shop) setRun({ ...run, shop: createShop({ profile, seed }) });
+  if (!run.shop) setRun({ ...run, shop: createShop({ profile, mode: run.mode, seed }) });
   const offers = run.shop.offers.map((offer, index) => {
     const block = purchaseBlock(run, offer);
     return `<li class="offer"><p class="muted">${offer.type === 'language' ? 'karta językowa, działa do końca podejścia' : 'karta działań, jednorazowa'}</p>
@@ -604,7 +605,7 @@ function showShop() {
   });
   on('#reroll', () => {
     announce('Nowe oferty.');
-    go({ ...run, ...rerollShop({ shop: run.shop, ink: run.ink, profile, seed }) });
+    go({ ...run, ...rerollShop({ shop: run.shop, ink: run.ink, profile, mode: run.mode, seed }) });
   });
   on('#next', () => {
     const next = closeShop({ ...run, shop: null });

@@ -573,3 +573,48 @@ test('w finale na iPhonie stół też mieści się bez przewijania', async ({ pa
   const box = await page.locator('#play').boundingBox();
   expect(box.y + box.height).toBeLessThanOrEqual(await page.evaluate(() => window.innerHeight));
 });
+
+test('odgadnięte hasło daje atrament, a zła odpowiedź nie', async ({ page }) => {
+  await open(page);
+  await page.locator('#start-full').click();
+  await expect(page.locator('#guess-form')).toContainText('3 atramentu');
+  const { challenge } = await run(page);
+  await page.locator('#guess').fill(challenge.word.toLowerCase());
+  await page.locator('#guess-form button').click();
+  await expect(page.locator('#live-region')).toContainText('Dostajesz 3 atramentu');
+  expect((await run(page)).ink).toBe(3);
+  await audit(page);
+  await page.locator('#guess').fill('xyz');
+  await page.locator('#guess-form button').click();
+  await expect(page.locator('#live-region')).toContainText('To nie to hasło');
+  expect((await run(page)).ink).toBe(3);
+});
+
+test('wyzwanie dzienne nie zależy od ustawień ani odblokowań', async ({ page }) => {
+  await open(page);
+  await page.evaluate(key => {
+    localStorage.setItem(key, JSON.stringify({
+      version: 1, dictionary: {}, stats: {},
+      unlockedCardIds: ['aliteracja', 'palindrom', 'zdrobnienie', 'lakonizm', 'hiperbola'],
+      unlockedLetterSetIds: ['standardowy', 'maly'],
+    }));
+  }, PROFILE_KEY);
+  await page.reload();
+  await page.locator('#difficulty').selectOption('spokojny');
+  await page.locator('#letter-set').selectOption('maly');
+  await page.locator('#start-daily').click();
+  expect(await run(page)).toMatchObject({
+    difficulty: 'standardowy', letterSetId: 'standardowy', targets: { easy: [120] },
+  });
+  await page.locator('#enter').click();
+  await patchRun(page, { hand: [...'KOTŻĄĘĆŹ'], runningScore: 119 });
+  await playKot(page);
+  await page.locator('#next').click();
+  await patchRun(page, { ink: 40 });
+  const locked = ['aliteracja', 'palindrom', 'zdrobnienie', 'lakonizm', 'hiperbola'];
+  for (let round = 0; round < 12; round += 1) {
+    const { shop } = await run(page);
+    expect(shop.offers.map(offer => offer.item.id).filter(id => locked.includes(id))).toEqual([]);
+    await page.locator('#reroll').click();
+  }
+});

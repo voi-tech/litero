@@ -73,6 +73,13 @@ describe('pętla kategorii Litero v4', () => {
     expect(run.challenge.kind).toBe('hard');
   });
 
+  it('atrament daje tylko odgadnięte hasło', () => {
+    const { ink = 0 } = run;
+    expect(skipByGuess(run, 'atom').ink).toBe(ink + 3);
+    expect(skipByGuess(run, 'cząstka').ink ?? 0).toBe(ink);
+    expect(skipWithoutGuess(run).ink ?? 0).toBe(ink);
+  });
+
   it('błędne odgadnięcie pomija słowo z negatywnym skutkiem i go nie odkrywa', () => {
     run = skipByGuess(run, 'cząstka');
 

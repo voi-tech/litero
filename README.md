@@ -11,12 +11,14 @@ Gra: <https://litero.voitech.lol>. Przewodnik gracza:
 - Zwykła gra ma 3 kategorie, a wyzwanie dzienne jedną. Kategoria to Łatwe
   słowo, Trudne słowo i finał z utrudnieniem.
 - Przed wyzwaniem widać definicję hasła. Można je odgadnąć i pominąć wyzwanie
-  z premią albo pominąć je ze stratą. Finału nie można pominąć.
+  z premią (3 atramentu i dodatkowe zagranie) albo pominąć je ze stratą.
+  Finału nie można pominąć.
 - Zagranie może zawierać kilka słów. Gra czyta je od lewej i zawsze bierze
   najdłuższe. Po pierwszym nierozpoznanym fragmencie reszta liter przepada.
   Gdy nie ma żadnego słowa, punktuje najlepsza litera.
 - Za wygraną jest atrament na karty, a pokonany finał zapisuje dział Słownika.
-- Odblokowania liczą się tylko w zwykłej grze.
+- Odblokowania liczą się tylko w zwykłej grze. Wyzwanie dzienne ma dla
+  wszystkich poziom Standardowy, zestaw Standardowy i karty dostępne od początku.
 
 Pełne zasady z tabelą punktów są w grze, pod przyciskiem „zasady”.
 

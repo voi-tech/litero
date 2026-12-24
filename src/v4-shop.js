@@ -1,12 +1,14 @@
 import { ACTION_CARDS, LANGUAGE_CARDS } from './language-cards.js';
+import { createEmptyProfile } from './profile.js';
 import { hashSeed as hashText } from './rng.js';
 
 export const LANGUAGE_LIMIT = 5;
 export const ACTION_LIMIT = 3;
 
 
-function offerPool(profile) {
-  const unlocked = new Set(profile?.unlockedCardIds ?? []);
+/** W wyzwaniu dziennym sklep ma tylko karty dostępne od początku. */
+function offerPool(profile, mode) {
+  const unlocked = new Set((mode === 'daily' ? createEmptyProfile() : profile)?.unlockedCardIds ?? []);
   const language = Object.values(LANGUAGE_CARDS)
     .filter(card => unlocked.has(card.id))
     .map(item => ({ type: 'language', item }));
@@ -15,8 +17,8 @@ function offerPool(profile) {
   return [...language, ...actions];
 }
 
-function offersFor(profile, seed) {
-  const pool = offerPool(profile);
+function offersFor(profile, seed, mode) {
+  const pool = offerPool(profile, mode);
   const start = hashText(seed) % pool.length;
   return [0, 1, 2].map(offset => pool[(start + offset * 5) % pool.length]);
 }
@@ -25,9 +27,9 @@ export function getInterest(ink) {
   return Math.min(5, Math.floor(Math.max(0, Number(ink) || 0) / 5));
 }
 
-export function createShop({ profile, seed, rerolls = 0 } = {}) {
+export function createShop({ profile, mode, seed, rerolls = 0 } = {}) {
   return {
-    offers: offersFor(profile, `${seed}:${rerolls}`),
+    offers: offersFor(profile, `${seed}:${rerolls}`, mode),
     rerolls,
     rerollCost: 2,
   };
@@ -65,11 +67,11 @@ export function buyOffer(state, offer) {
   return { ...state, bought: false };
 }
 
-export function rerollShop({ shop, ink, profile, seed = 'shop' }) {
+export function rerollShop({ shop, ink, profile, mode, seed = 'shop' }) {
   if (ink < shop.rerollCost) return { shop, ink };
   const rerolls = shop.rerolls + 1;
   return {
     ink: ink - shop.rerollCost,
-    shop: createShop({ profile, seed, rerolls }),
+    shop: createShop({ profile, mode, seed, rerolls }),
   };
 }

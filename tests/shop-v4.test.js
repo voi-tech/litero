@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { LANGUAGE_CARDS } from '../src/language-cards.js';
 import {
   buyOffer,
   createShop,
@@ -25,6 +26,17 @@ describe('sklep v4', () => {
     expect(createShop({ profile, seed: 'abc' }).offers).toHaveLength(3);
     expect(createShop({ profile, seed: 'abc' }).offers)
       .toEqual(createShop({ profile, seed: 'abc' }).offers);
+  });
+
+  it('w wyzwaniu dziennym sprzedaje wszystkim te same karty', () => {
+    const rich = { unlockedCardIds: Object.keys(LANGUAGE_CARDS) };
+    for (let rerolls = 0; rerolls < 20; rerolls += 1) {
+      const shop = options => createShop({ seed: 'dzien', rerolls, ...options }).offers;
+      expect(shop({ profile: rich, mode: 'daily' })).toEqual(shop({ profile }));
+    }
+    const daily = createShop({ profile: rich, mode: 'daily', seed: 'dzien' });
+    expect(rerollShop({ shop: daily, ink: 9, profile: rich, mode: 'daily', seed: 'dzien' }))
+      .toEqual(rerollShop({ shop: daily, ink: 9, profile, seed: 'dzien' }));
   });
 
   it('nalicza najwyżej pięć atramentów odsetek', () => {

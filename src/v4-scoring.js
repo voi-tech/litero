@@ -101,10 +101,8 @@ export function scoreWord(entry, context = {}) {
   }
 
   const useLakonizm = activeCards.has('lakonizm') && letters.length <= 4;
-  const tierLength = useLakonizm ? Math.min(8, letters.length + 2) : letters.length;
   if (useLakonizm) appliedCards.push('lakonizm');
-  const tier = getLengthTier(tierLength);
-  chips = Math.floor(chips * tier.chipsMultiplier);
+  chips = Math.floor(chips * getLengthTier(letters.length).chipsMultiplier);
 
   if (activeCards.has('palindrom') && surface === [...surface].reverse().join('')) {
     chips *= 2;
@@ -113,7 +111,7 @@ export function scoreWord(entry, context = {}) {
   if (letters.length <= 4) chips = Math.floor(chips * setRules.shortWordMultiplier);
   if (letters.length >= 6) chips = Math.floor(chips * setRules.longWordMultiplier);
 
-  let mult = 1 + tier.multBonus;
+  let mult = 1 + getLengthTier(letters.length + (useLakonizm ? 2 : 0)).multBonus;
   const partOfSpeech = unambiguousPartOfSpeech(entry);
   if (partOfSpeech && activeCards.has(partOfSpeech)) {
     mult += 2;
@@ -163,7 +161,6 @@ export function scoreWord(entry, context = {}) {
     chips,
     mult,
     score: Math.floor(chips * mult),
-    tier,
     appliedCards: [...new Set(appliedCards)],
     aliterationStreak,
   };
