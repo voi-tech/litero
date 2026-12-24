@@ -11,7 +11,7 @@ function serviceWorker() {
     name: 'litero-service-worker',
     apply: 'build',
     generateBundle(_options, bundle) {
-      const built = Object.keys(bundle).filter(name => name !== 'index.html');
+      const built = Object.keys(bundle).filter(name => !name.endsWith('.html'));
       const copied = readdirSync('public').filter(name => !NOT_CACHED.has(name));
       const files = ['/', ...[...built, ...copied].sort().map(name => `/${name}`)];
       const hash = createHash('sha256').update(JSON.stringify(files));
@@ -29,6 +29,7 @@ function serviceWorker() {
 }
 
 export default defineConfig({
+  build: { rollupOptions: { input: ['index.html', '404.html'] } },
   test: { include: ['tests/**/*.test.js'] },
   plugins: [
     { name: 'litero-version', transformIndexHtml: html => html.replace('%APP_VERSION%', version) },
