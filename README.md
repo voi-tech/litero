@@ -55,6 +55,18 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements-lexicon.txt
 
 Źródła i licencje: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
+## Wydanie
+
+Gra jest w projekcie `litero` na Cloudflare Pages. Push na `main` jej nie
+aktualizuje, wgrywa się ją osobno:
+
+```bash
+npm test && npm run test:e2e
+npx wrangler@4 pages deploy dist --project-name litero --branch main
+```
+
+Numer wydania (RR.M.N) jest w `package.json`.
+
 ## Zmiana adresu
 
 Gra była pod `literogame.vercel.app`. Vercel publikuje teraz tylko katalog
