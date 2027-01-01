@@ -14,8 +14,8 @@
     "build:lexicon": "python3 scripts/build-lexicon.py"
   },
   "devDependencies": {
-    "@axe-core/playwright": "^4.12.1",
-    "@playwright/test": "^1.60.0",
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.1",
     "vite": "^8.4.6",
     "vitest": "^5.1.2"
   }
